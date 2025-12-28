@@ -1,18 +1,155 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+
+import { pgTable, text, serial, integer, boolean, timestamp, date, pgEnum } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+// === ENUMS ===
+export const transactionStatusEnum = pgEnum("transaction_status", ["DRAFT", "DITERBITKAN", "DIBAYAR", "VOID"]);
+export const invoiceStatusEnum = pgEnum("invoice_status", ["DRAFT", "TERBIT", "LUNAS", "BATAL"]);
+export const vehicleTypeEnum = pgEnum("vehicle_type", ["MOTOR", "MOBIL"]);
+export const paymentMethodEnum = pgEnum("payment_method", ["TRANSFER", "CASH"]);
+
+// === TABLES ===
+
+export const clients = pgTable("clients", {
+  id: serial("id").primaryKey(),
+  namaNasabah: text("nama_nasabah").notNull(),
+  namaSTNK: text("nama_stnk").notNull(),
+  alamat: text("alamat").notNull(),
+  noRekening: text("no_rekening").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export const services = pgTable("services", {
+  id: serial("id").primaryKey(),
+  namaProses: text("nama_proses").notNull(),
+  hargaDefault: integer("harga_default").default(0),
+  keterangan: text("keterangan"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+export const transactions = pgTable("transactions", {
+  id: serial("id").primaryKey(),
+  noKwitansi: text("no_kwitansi").unique(), // Generated automatically
+  jenisKwitansi: text("jenis_kwitansi").notNull(), // e.g. "Adira (ADR)"
+  status: transactionStatusEnum("status").default("DRAFT"),
+  tempatPembuatan: text("tempat_pembuatan").notNull(),
+  tanggalKwitansi: timestamp("tanggal_kwitansi").defaultNow(),
+  metode: paymentMethodEnum("metode").default("TRANSFER"),
+  
+  // Relations
+  clientId: integer("client_id").references(() => clients.id),
+  serviceId: integer("service_id").references(() => services.id),
+
+  // Snapshot Data (Optional but recommended)
+  snapshotNamaNasabah: text("snapshot_nama_nasabah"),
+
+  // Vehicle & Contract Data
+  noKontrak: text("no_kontrak").notNull(),
+  noPolisi: text("no_polisi").notNull(),
+  jenisKendaraan: vehicleTypeEnum("jenis_kendaraan").default("MOTOR"),
+  merkTahun: text("merk_tahun").notNull(),
+  noBPKB: text("no_bpkb").notNull(),
+  noMesin: text("no_mesin").notNull(),
+  noRangka: text("no_rangka").notNull(),
+
+  // Process Data
+  spgCroWp: text("spg_cro_wp"),
+  keterangan: text("keterangan"),
+
+  // Cost Estimation
+  bbnkb: integer("bbnkb").default(0),
+  pkbPokok: integer("pkb_pokok").default(0),
+  pkbDenda: integer("pkb_denda").default(0),
+  swdklljPokok: integer("swdkllj_pokok").default(0),
+  swdklljDenda: integer("swdkllj_denda").default(0),
+  admSTNK: integer("adm_stnk").default(0),
+  admTNKB: integer("adm_tnkb").default(0),
+  pnbpNopolPilihan: integer("pnbp_nopol_pilihan").default(0),
+  pajakTerlambatTahun: integer("pajak_terlambat_tahun").default(0),
+  pajakTerlambatNominal: integer("pajak_terlambat_nominal").default(0),
+  biayaProses: integer("biaya_proses").default(0),
+  biayaJasa: integer("biaya_jasa").default(0),
+  biayaLainnya: integer("biaya_lainnya").default(0),
+  
+  totalEstimasi: integer("total_estimasi").default(0),
+  pembulatan: integer("pembulatan").default(0),
+  totalAkhir: integer("total_akhir").default(0),
+
+  // Administration
+  ttdPemohon: text("ttd_pemohon"),
+  ttdBiroJasa: text("ttd_biro_jasa"),
+  catatan: text("catatan"),
+
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const invoices = pgTable("invoices", {
+  id: serial("id").primaryKey(),
+  noInvoice: text("no_invoice").unique(), // Generated automatically
+  transactionId: integer("transaction_id").references(() => transactions.id).unique(),
+  totalInvoice: integer("total_invoice").default(0),
+  pembayaran: integer("pembayaran").default(0),
+  sisa: integer("sisa").default(0),
+  status: invoiceStatusEnum("status").default("DRAFT"),
+  tanggalInvoice: timestamp("tanggal_invoice").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// === RELATIONS ===
+
+export const clientsRelations = relations(clients, ({ many }) => ({
+  transactions: many(transactions),
+}));
+
+export const servicesRelations = relations(services, ({ many }) => ({
+  transactions: many(transactions),
+}));
+
+export const transactionsRelations = relations(transactions, ({ one }) => ({
+  client: one(clients, {
+    fields: [transactions.clientId],
+    references: [clients.id],
+  }),
+  service: one(services, {
+    fields: [transactions.serviceId],
+    references: [services.id],
+  }),
+  invoice: one(invoices, {
+    fields: [transactions.id],
+    references: [invoices.transactionId],
+  }),
+}));
+
+export const invoicesRelations = relations(invoices, ({ one }) => ({
+  transaction: one(transactions, {
+    fields: [invoices.transactionId],
+    references: [transactions.id],
+  }),
+}));
+
+// === ZOD SCHEMAS ===
+
+export const insertClientSchema = createInsertSchema(clients).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertServiceSchema = createInsertSchema(services).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertTransactionSchema = createInsertSchema(transactions).omit({ id: true, noKwitansi: true, createdAt: true, updatedAt: true });
+export const insertInvoiceSchema = createInsertSchema(invoices).omit({ id: true, noInvoice: true, createdAt: true, updatedAt: true });
+
+// Types
+export type Client = typeof clients.$inferSelect;
+export type InsertClient = z.infer<typeof insertClientSchema>;
+export type Service = typeof services.$inferSelect;
+export type InsertService = z.infer<typeof insertServiceSchema>;
+export type Transaction = typeof transactions.$inferSelect;
+export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
+export type Invoice = typeof invoices.$inferSelect;
+export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
+
+// Derived Types
+export type TransactionWithRelations = Transaction & { client: Client; service: Service; invoice?: Invoice };
+export type InvoiceWithRelations = Invoice & { transaction: TransactionWithRelations };

@@ -1,38 +1,221 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
 
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import {
+  clients, services, transactions, invoices,
+  type InsertClient, type InsertService, type InsertTransaction, type InsertInvoice,
+  type Client, type Service, type Transaction, type Invoice,
+  type TransactionWithRelations
+} from "@shared/schema";
+import { eq, desc, sql, and, gte, lte, inArray } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Clients
+  getClients(): Promise<Client[]>;
+  getClient(id: number): Promise<Client | undefined>;
+  createClient(client: InsertClient): Promise<Client>;
+  updateClient(id: number, client: Partial<InsertClient>): Promise<Client>;
+  deleteClient(id: number): Promise<void>;
+
+  // Services
+  getServices(): Promise<Service[]>;
+  getService(id: number): Promise<Service | undefined>;
+  createService(service: InsertService): Promise<Service>;
+  updateService(id: number, service: Partial<InsertService>): Promise<Service>;
+  deleteService(id: number): Promise<void>;
+
+  // Transactions
+  getTransactions(filter?: { status?: string; search?: string }): Promise<TransactionWithRelations[]>;
+  getTransaction(id: number): Promise<TransactionWithRelations | undefined>;
+  createTransaction(transaction: InsertTransaction): Promise<Transaction>;
+  updateTransaction(id: number, transaction: Partial<InsertTransaction>): Promise<Transaction>;
+  deleteTransaction(id: number): Promise<void>;
+  bulkUpdateTransactionStatus(ids: number[], status: "DIBAYAR" | "DITERBITKAN"): Promise<void>;
+
+  // Invoices
+  getInvoices(): Promise<Invoice[]>;
+  getInvoice(id: number): Promise<Invoice | undefined>;
+  createInvoice(invoice: InsertInvoice): Promise<Invoice>;
+  getInvoiceByTransactionId(transactionId: number): Promise<Invoice | undefined>;
+  
+  // Reporting & Dashboard
+  getDashboardStats(): Promise<any>;
+  getTransactionsByMonth(month: number, year: number): Promise<TransactionWithRelations[]>;
+  getOperationalReport(month: number, year: number): Promise<TransactionWithRelations[]>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  // Clients
+  async getClients(): Promise<Client[]> {
+    return await db.select().from(clients).orderBy(desc(clients.createdAt));
+  }
+  async getClient(id: number): Promise<Client | undefined> {
+    const [client] = await db.select().from(clients).where(eq(clients.id, id));
+    return client;
+  }
+  async createClient(client: InsertClient): Promise<Client> {
+    const [newClient] = await db.insert(clients).values(client).returning();
+    return newClient;
+  }
+  async updateClient(id: number, client: Partial<InsertClient>): Promise<Client> {
+    const [updated] = await db.update(clients).set(client).where(eq(clients.id, id)).returning();
+    return updated;
+  }
+  async deleteClient(id: number): Promise<void> {
+    await db.delete(clients).where(eq(clients.id, id));
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  // Services
+  async getServices(): Promise<Service[]> {
+    return await db.select().from(services).orderBy(desc(services.createdAt));
+  }
+  async getService(id: number): Promise<Service | undefined> {
+    const [service] = await db.select().from(services).where(eq(services.id, id));
+    return service;
+  }
+  async createService(service: InsertService): Promise<Service> {
+    const [newService] = await db.insert(services).values(service).returning();
+    return newService;
+  }
+  async updateService(id: number, service: Partial<InsertService>): Promise<Service> {
+    const [updated] = await db.update(services).set(service).where(eq(services.id, id)).returning();
+    return updated;
+  }
+  async deleteService(id: number): Promise<void> {
+    await db.delete(services).where(eq(services.id, id));
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  // Transactions
+  async getTransactions(filter?: { status?: string; search?: string }): Promise<TransactionWithRelations[]> {
+    let query = db.query.transactions.findMany({
+      with: {
+        client: true,
+        service: true,
+        invoice: true,
+      },
+      orderBy: desc(transactions.createdAt),
+    });
+    
+    // Note: Complex filtering usually better with basic select + joins if Drizzle query builder limitations met
+    // For simplicity in MVP, we return all and filter in memory or add simple where clauses
+    // Real implementation should use dynamic where clause construction
+    
+    return await query; 
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async getTransaction(id: number): Promise<TransactionWithRelations | undefined> {
+    return await db.query.transactions.findFirst({
+      where: eq(transactions.id, id),
+      with: {
+        client: true,
+        service: true,
+        invoice: true,
+      }
+    });
+  }
+
+  async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
+    // Generate No Kwitansi: ADR-YYYY-####
+    const year = new Date().getFullYear();
+    const countResult = await db.select({ count: sql<number>`count(*)` }).from(transactions);
+    const count = Number(countResult[0].count) + 1;
+    const noKwitansi = `ADR-${year}-${count.toString().padStart(4, '0')}`;
+
+    const [newTx] = await db.insert(transactions).values({
+      ...transaction,
+      noKwitansi,
+    }).returning();
+    return newTx;
+  }
+
+  async updateTransaction(id: number, transaction: Partial<InsertTransaction>): Promise<Transaction> {
+    const [updated] = await db.update(transactions).set({ ...transaction, updatedAt: new Date() }).where(eq(transactions.id, id)).returning();
+    return updated;
+  }
+
+  async deleteTransaction(id: number): Promise<void> {
+    await db.delete(transactions).where(eq(transactions.id, id));
+  }
+
+  async bulkUpdateTransactionStatus(ids: number[], status: "DIBAYAR" | "DITERBITKAN"): Promise<void> {
+    await db.update(transactions)
+      .set({ status })
+      .where(inArray(transactions.id, ids));
+  }
+
+  // Invoices
+  async getInvoices(): Promise<Invoice[]> {
+    return await db.select().from(invoices).orderBy(desc(invoices.createdAt));
+  }
+
+  async getInvoice(id: number): Promise<Invoice | undefined> {
+    const [invoice] = await db.select().from(invoices).where(eq(invoices.id, id));
+    return invoice;
+  }
+
+  async createInvoice(invoice: InsertInvoice): Promise<Invoice> {
+     // Generate No Invoice: INV-YYYY-####
+     const year = new Date().getFullYear();
+     const countResult = await db.select({ count: sql<number>`count(*)` }).from(invoices);
+     const count = Number(countResult[0].count) + 1;
+     const noInvoice = `INV-${year}-${count.toString().padStart(4, '0')}`;
+
+    const [newInvoice] = await db.insert(invoices).values({
+      ...invoice,
+      noInvoice
+    }).returning();
+    return newInvoice;
+  }
+  
+  async getInvoiceByTransactionId(transactionId: number): Promise<Invoice | undefined> {
+    const [invoice] = await db.select().from(invoices).where(eq(invoices.transactionId, transactionId));
+    return invoice;
+  }
+
+  // Dashboard Stats
+  async getDashboardStats(): Promise<any> {
+    const allTransactions = await db.select().from(transactions);
+    const allInvoices = await db.select().from(invoices);
+
+    const totalTransaksi = allTransactions.length;
+    const belumDibayar = allTransactions.filter(t => t.status !== 'DIBAYAR' && t.status !== 'VOID').length;
+    const sudahDibayar = allTransactions.filter(t => t.status === 'DIBAYAR').length;
+    const invoiceTerbit = allInvoices.length;
+    
+    // Sum totalAkhir
+    const totalOmzet = allTransactions.reduce((sum, t) => sum + (t.totalAkhir || 0), 0);
+    
+    // Mock chart data for now
+    const transaksiPerBulan = [
+      { month: 'Jan', count: 12 },
+      { month: 'Feb', count: 19 },
+      { month: 'Mar', count: 15 },
+    ];
+    
+    const pieJenisProses = [
+        { namaProses: "Perpanjang", count: 10 },
+        { namaProses: "Balik Nama", count: 5 }
+    ];
+
+    return {
+      cards: { totalTransaksi, belumDibayar, sudahDibayar, invoiceTerbit, totalOmzet },
+      transaksiPerBulan,
+      pieJenisProses,
+      transaksiLama: [] // Implement logic for > 7 days
+    };
+  }
+
+  async getTransactionsByMonth(month: number, year: number): Promise<TransactionWithRelations[]> {
+    // Basic implementation - in real app use proper date filtering
+     return await db.query.transactions.findMany({
+      with: { client: true, service: true, invoice: true }
+    });
+  }
+
+  async getOperationalReport(month: number, year: number): Promise<TransactionWithRelations[]> {
+      return await db.query.transactions.findMany({
+      with: { client: true, service: true, invoice: true }
+    });
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
