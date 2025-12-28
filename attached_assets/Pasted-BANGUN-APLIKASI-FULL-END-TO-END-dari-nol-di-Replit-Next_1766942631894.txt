@@ -1,0 +1,300 @@
+BANGUN APLIKASI FULL END-TO-END dari nol di Replit (Next.js TypeScript) bernama:
+“Sistem Operasional Terpadu (SOT) — Biro Jasa”
+
+KONDISI:
+- Replit saya free, jadi tolong buat solusi yang ringan, cepat, dan langsung bisa dipakai.
+- UI boleh “mendekati” (tidak pixel perfect) tapi struktur menu, section, field, flow bisnis, dan output harus sama.
+- Fokus: Semua tombol/fitur beneran jalan dengan database asli (Postgres + Prisma).
+- Jangan bikin placeholder yang tidak terhubung DB.
+
+STACK WAJIB:
+- Next.js App Router (TypeScript)
+- Prisma + Postgres (pakai env DATABASE_URL)
+- Zod untuk validasi payload
+- API Routes di app/api (bukan server terpisah)
+- Tanpa auth kompleks: user admin statis di topbar (“Admin Biro Jasa”)
+- Tidak perlu notifikasi
+- Tanpa upload file dulu
+- Harus bisa dipakai di Replit Deploy
+
+DESAIN UI (MENDEKATI):
+- Layout: sidebar kiri + topbar kanan (user + tombol primary)
+- Halaman list: tabel dengan kolom lengkap + badge status (pill)
+- Form Transaksi Baru/Kwitansi: panjang, ber-section seperti contoh:
+  1) Jenis Kwitansi
+  2) Data Nasabah
+  3) Data Kendaraan & Kontrak
+  4) Data Proses
+  5) Estimasi Biaya (Detail) + Total otomatis
+  6) Administrasi Kwitansi
+- Tombol bawah kanan:
+  - “Simpan Draft”
+  - “Preview Kwitansi”
+  - “Terbitkan Kwitansi”
+Preview boleh berupa halaman detail rapi (bukan PDF dulu).
+
+MENU & HALAMAN (HARUS ADA):
+1) Dashboard (/)
+   - Cards:
+     - Total Transaksi
+     - Belum Dibayar
+     - Sudah Dibayar
+     - Invoice Terbit
+     - Total Omzet (sum totalAkhir transaksi)
+   - Chart “Transaksi Per Bulan” (bar)
+   - Pie “Jenis Proses”
+   - Tabel “Transaksi Lama Belum Selesai” (transaksi yang belum selesai > 7 hari, hitung dari tglProses atau tanggalKwitansi)
+
+2) Transaksi (Kwitansi)
+   - /kwitansi (Daftar Kwitansi): list transaksi + aksi view/edit/delete
+   - /kwitansi/baru: form lengkap sesuai field di bawah
+   - /kwitansi/[id]: detail/preview
+   - /kwitansi/[id]/edit: edit
+   - /pembayaran/bulk: Bulk Pembayaran
+     - tampilkan transaksi status DITERBITKAN atau DRAFT
+     - checkbox select banyak
+     - tombol:
+       - “Tandai Dibayar” => status jadi DIBAYAR (bulk update)
+       - “Batalkan Dibayar” => status kembali DITERBITKAN (bulk update)
+     - tampilkan counter “Tandai Dibayar (X)”
+
+3) Invoice
+   - /invoice (Daftar Invoice): tabel invoice + aksi view/edit/delete
+   - /invoice/generate:
+     - tampilkan transaksi eligible (status DITERBITKAN atau DIBAYAR) yang belum punya invoice
+     - tombol generate invoice per transaksi
+     - generate noInvoice otomatis
+     - setelah generate muncul di daftar invoice
+
+4) Master Data
+   - /master/nasabah: CRUD
+   - /master/jasa: CRUD
+
+5) Laporan
+   - /laporan/partner:
+     - filter Bulan + Status
+     - tabel kolom:
+       Biro, No Kwitansi, No Kontrak, Nama Nasabah, Nama STNK,
+       No Polisi, No BPKB, No Mesin, Jenis Proses, Biaya,
+       Metode, Tgl Proses, Tgl Selesai, Keterangan, No Rek
+     - tombol “Export CSV” => download file dari endpoint server
+   - /laporan/operasional:
+     - filter Tahun + Bulan
+     - tabel kolom:
+       Tahun, Bulan, No Bon/No Kwitansi, Tanggal,
+       Jenis Kendaraan, No Polisi, Nama STNK, Nama Nasabah,
+       No Rek, Metode, Tgl Selesai, DP, Biaya, Minus/Plus,
+       SPG/CRO/WP, Proses, Keterangan
+     - tombol “Export CSV” => download file dari endpoint server
+
+BUSINESS FLOW (WAJIB & REAL):
+- Master Nasabah dan Master Jasa/Proses jadi sumber dropdown.
+- Transaksi Baru / Kwitansi:
+  - Jenis Kwitansi dipilih (contoh “Adira (ADR)”)
+  - Nasabah bisa:
+    A) dipilih dari master (autocomplete/select)
+    B) atau input manual -> otomatis create nasabah baru lalu link ke transaksi
+  - Kendaraan & kontrak disimpan lengkap
+  - Data Proses:
+    - pilih Jenis Proses dari master jasa
+    - isi SPG/CRO/WP
+    - isi keterangan
+  - Estimasi Biaya:
+    - semua input angka
+    - totalEstimasi = sum komponen tertentu (setidaknya semua komponen biaya)
+    - pembulatan = totalAkhir - totalEstimasi (pembulatan ke atas)
+    - totalAkhir = pembulatan ke atas (round up ke kelipatan 1000, atau jika sudah bulat tetap)
+  - Administrasi:
+    - tempat pembuatan
+    - tanggal kwitansi
+    - ttd pemohon
+    - ttd biro jasa
+    - catatan
+  - “Simpan Draft” => status DRAFT
+  - “Terbitkan Kwitansi” => status DITERBITKAN (validasi field wajib)
+  - “Preview Kwitansi” => tampilkan halaman preview/detail transaksi
+
+- Bulk Pembayaran:
+  - update status transaksi secara bulk
+  - setelah update, dashboard & laporan ikut berubah
+
+- Invoice:
+  - generate invoice dari transaksi eligible
+  - invoice total = transaksi.totalAkhir
+  - status invoice: DRAFT | TERBIT | LUNAS | BATAL
+  - jika transaksi DIBAYAR maka invoice default LUNAS (boleh)
+  - perhitungan sisa = totalInvoice - pembayaran
+
+DATABASE MODEL (PRISMA) — WAJIB LENGKAP:
+Enum:
+- TransactionStatus: DRAFT, DITERBITKAN, DIBAYAR, VOID
+- InvoiceStatus: DRAFT, TERBIT, LUNAS, BATAL
+- VehicleType: MOTOR, MOBIL
+- PaymentMethod: TRANSFER, CASH
+
+Model Client (Nasabah):
+- id (cuid)
+- namaNasabah (string)
+- namaSTNK (string)
+- alamat (string)
+- noRekening (string)
+- createdAt, updatedAt
+
+Model Service (Jasa/Proses):
+- id
+- namaProses (string)
+- hargaDefault (int, optional tapi disarankan)
+- keterangan (string optional)
+- createdAt, updatedAt
+
+Model Transaction (Kwitansi):
+- id
+- noKwitansi (unique string, auto format: ADR-YYYY-#### berdasarkan jenisKwitansi)
+- jenisKwitansi (string)  // contoh: “Adira (ADR)”
+- status (TransactionStatus)
+- tempatPembuatan (string)
+- tanggalKwitansi (DateTime)
+- metode (PaymentMethod)
+
+Relasi:
+- clientId (FK)
+- serviceId (FK)
+- client (Client)
+- service (Service)
+- invoice (Invoice?)
+
+Data Nasabah snapshot (optional, tapi disarankan untuk historis jika nasabah berubah):
+- snapshotNamaNasabah, snapshotNamaSTNK, snapshotAlamat, snapshotNoRekening
+
+Data kendaraan & kontrak:
+- noKontrak (string)
+- noPolisi (string)
+- jenisKendaraan (VehicleType)
+- merkTahun (string)
+- noBPKB (string)
+- noMesin (string)
+- noRangka (string)
+
+Data proses:
+- spgCroWp (string)
+- keterangan (string)
+
+Estimasi biaya (int semua, default 0):
+- bbnkb
+- pkbPokok
+- pkbDenda
+- swdklljPokok
+- swdklljDenda
+- admSTNK
+- admTNKB
+- pnbpNopolPilihan
+- pajakTerlambatTahun (int)
+- pajakTerlambatNominal
+- biayaProses
+- biayaJasa
+- biayaLainnya
+- totalEstimasi
+- pembulatan
+- totalAkhir
+
+Administrasi:
+- ttdPemohon (string)
+- ttdBiroJasa (string)
+- catatan (string)
+
+Timestamps:
+- createdAt, updatedAt
+
+Model Invoice:
+- id
+- noInvoice (unique string, format INV-YYYY-####)
+- transactionId (unique FK)
+- totalInvoice (int)
+- pembayaran (int)
+- sisa (int)
+- status (InvoiceStatus)
+- tanggalInvoice (DateTime)
+- createdAt, updatedAt
+Relasi:
+- transaction (Transaction)
+
+API ROUTES (WAJIB):
+Semua respon JSON standar { ok: true, data: ... } dan error { ok:false, error:"..." }.
+
+- GET /api/dashboard/summary
+  return:
+  { cards: {totalTransaksi, belumDibayar, sudahDibayar, invoiceTerbit, totalOmzet},
+    transaksiPerBulan: [{month, count}],
+    pieJenisProses: [{namaProses, count}],
+    transaksiLama: list transaksi overdue
+  }
+
+CRUD:
+- /api/nasabah (GET list, POST create)
+- /api/nasabah/[id] (GET detail, PUT update, DELETE)
+- /api/jasa (GET list, POST create)
+- /api/jasa/[id] (GET detail, PUT update, DELETE)
+- /api/kwitansi (GET list + filter, POST create)
+- /api/kwitansi/[id] (GET detail, PUT update, DELETE)
+
+Bulk pembayaran:
+- POST /api/pembayaran/bulk
+  body: { ids: string[], action: "mark_paid" | "unmark_paid" }
+  mark_paid => status DIBAYAR
+  unmark_paid => status DITERBITKAN
+
+Invoice:
+- /api/invoice (GET list, POST manual create optional)
+- /api/invoice/[id] (GET, PUT, DELETE)
+- POST /api/invoice/generate
+  body: { transactionId: string }
+  generate noInvoice + create invoice.
+
+Laporan:
+- GET /api/laporan/partner?month=...&status=...
+- GET /api/laporan/partner/export?month=...&status=... -> CSV download
+- GET /api/laporan/operasional?year=...&month=...
+- GET /api/laporan/operasional/export?year=...&month=... -> CSV download
+
+CSV:
+- implement server-side CSV generator (tanpa library berat boleh, cukup build string + header)
+- response header: Content-Type text/csv; charset=utf-8
+- Content-Disposition attachment; filename="laporan-partner-YYYY-MM.csv"
+
+WIRING FE:
+- Buat lib/api.ts untuk fetch (GET/POST/PUT/DELETE) + error handling.
+- Semua halaman list/form harus pakai API (bukan mock).
+- Tombol-tombol berfungsi end-to-end.
+
+SEED WAJIB:
+Buat prisma seed:
+- 2 Nasabah
+- 2 Jasa/Proses (Perpanjang, Balik Nama)
+- 2 Transaksi (status beda: DITERBITKAN, DIBAYAR)
+- 1 Invoice untuk transaksi dibayar
+Nomor contoh:
+- ADR-2024-001, ADR-2024-002
+- INV-2024-001
+
+OUTPUT SETELAH SELESAI:
+1) Daftar file yang dibuat/diubah
+2) Instruksi shell:
+   - npm install
+   - npx prisma migrate dev --name init
+   - npx prisma db seed
+   - npm run dev
+3) Checklist test manual klik UI:
+   - tambah nasabah
+   - tambah jasa
+   - buat transaksi draft
+   - terbitkan transaksi
+   - bulk pembayaran
+   - generate invoice
+   - export csv partner
+   - export csv operasional
+4) Pastikan project deploy-ready di Replit Deploy.
+
+CATATAN PENTING:
+- Jangan buat fitur di luar scope.
+- Jangan redesign berlebihan.
+- Kejar fitur jalan dan data persist.
