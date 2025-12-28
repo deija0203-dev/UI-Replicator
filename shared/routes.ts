@@ -19,10 +19,18 @@ export const errorSchemas = {
 export const bulkPaymentSchema = z.object({
   ids: z.array(z.number()),
   action: z.enum(["mark_paid", "unmark_paid"]),
+  tanggalDibayar: z.string().optional(),
+  metode: z.enum(["TRANSFER", "CASH"]).optional(),
+  dpAmount: z.number().optional(),
 });
 
 export const generateInvoiceSchema = z.object({
   transactionId: z.number(),
+  biayaJasaActual: z.number().optional(),
+  pajakActual: z.number().optional(),
+  swdkljActual: z.number().optional(),
+  tunggakanActual: z.number().optional(),
+  biayaTambahanActual: z.number().optional(),
 });
 
 export const api = {
@@ -47,7 +55,7 @@ export const api = {
             namaProses: z.string(),
             count: z.number(),
           })),
-          transaksiLama: z.array(z.custom<any>()), // Simplified for now
+          transaksiLama: z.array(z.custom<any>()),
         }),
       },
     },
@@ -131,7 +139,7 @@ export const api = {
         search: z.string().optional(),
       }).optional(),
       responses: {
-        200: z.array(z.custom<any>()), // TransactionWithRelations
+        200: z.array(z.custom<any>()),
       },
     },
     get: {

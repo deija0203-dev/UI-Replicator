@@ -99,11 +99,22 @@ export async function registerRoutes(
 
   app.post(api.transactions.bulkPayment.path, async (req, res) => {
     try {
-      const { ids, action } = bulkPaymentSchema.parse(req.body);
-      const status = action === "mark_paid" ? "DIBAYAR" : "DITERBITKAN";
-      await storage.bulkUpdateTransactionStatus(ids, status);
+      const { ids, action, tanggalDibayar, metode, dpAmount } = bulkPaymentSchema.parse(req.body);
+      
+      if (action === "mark_paid") {
+        await storage.bulkUpdatePayment(ids, {
+          tanggalDibayar: tanggalDibayar ? new Date(tanggalDibayar) : new Date(),
+          metode,
+          dpAmount
+        });
+      } else {
+        // Unmark paid
+        await storage.updateTransaction(ids[0], { status: "DITERBITKAN" });
+      }
+      
       res.json({ message: "Success", count: ids.length });
     } catch (e) {
+      console.error(e);
       res.status(400).json({ message: "Invalid input" });
     }
   });
@@ -115,9 +126,14 @@ export async function registerRoutes(
     res.json(invoices);
   });
 
+  app.get("/api/invoices/eligible", async (req, res) => {
+    const transactions = await storage.getEligibleTransactionsForInvoice();
+    res.json(transactions);
+  });
+
   app.post(api.invoices.generate.path, async (req, res) => {
     try {
-      const { transactionId } = generateInvoiceSchema.parse(req.body);
+      const { transactionId, biayaJasaActual, pajakActual, swdkljActual, tunggakanActual, biayaTambahanActual } = generateInvoiceSchema.parse(req.body);
       
       // Check if exists
       const existing = await storage.getInvoiceByTransactionId(transactionId);
@@ -130,17 +146,29 @@ export async function registerRoutes(
          return res.status(404).json({ message: "Transaction not found" });
       }
 
+      // Calculate total invoice from actual costs
+      const actualTotal = (biayaJasaActual || 0) + (pajakActual || 0) + (swdkljActual || 0) + (tunggakanActual || 0) + (biayaTambahanActual || 0);
+      const pembayaran = transaction.dpAmount || 0;
+      const sisa = actualTotal - pembayaran;
+
       const invoice = await storage.createInvoice({
         transactionId,
-        totalInvoice: transaction.totalAkhir || 0,
-        pembayaran: 0,
-        sisa: transaction.totalAkhir || 0,
-        status: "TERBIT",
+        totalInvoice: actualTotal,
+        pembayaran,
+        sisa,
+        status: pembayaran >= actualTotal ? "LUNAS" : "TERBIT",
         tanggalInvoice: new Date(),
+        biayaJasaActual: biayaJasaActual || 0,
+        pajakActual: pajakActual || 0,
+        swdkljActual: swdkljActual || 0,
+        tunggakanActual: tunggakanActual || 0,
+        biayaTambahanActual: biayaTambahanActual || 0,
       });
+      
       res.status(201).json(invoice);
     } catch (e) {
-       res.status(400).json({ message: "Invalid input" });
+      console.error(e);
+      res.status(400).json({ message: "Invalid input" });
     }
   });
 
@@ -151,7 +179,6 @@ export async function registerRoutes(
   });
   
   app.get(api.reports.partner.path, async (req, res) => {
-     // Simplified implementation
      const transactions = await storage.getTransactions();
      res.json(transactions); 
   });
@@ -159,37 +186,6 @@ export async function registerRoutes(
   app.get(api.reports.operational.path, async (req, res) => {
       const transactions = await storage.getTransactions();
       res.json(transactions);
-  });
-
-  // Seed endpoint (for initial setup)
-  app.post("/api/seed", async (req, res) => {
-      // Create Clients
-      const client1 = await storage.createClient({
-          namaNasabah: "Ahmad Santoso",
-          namaSTNK: "Ahmad Santoso",
-          alamat: "Jl. Merdeka No. 123, Jakarta",
-          noRekening: "1234567890"
-      });
-      const client2 = await storage.createClient({
-          namaNasabah: "Siti Rahayu",
-          namaSTNK: "Siti Rahayu",
-          alamat: "Jl. Sudirman No. 45, Bandung",
-          noRekening: "0987654321"
-      });
-
-      // Create Services
-      const service1 = await storage.createService({
-          namaProses: "Perpanjang STNK Motor",
-          hargaDefault: 150000,
-          keterangan: "Perpanjangan STNK tahunan"
-      });
-      const service2 = await storage.createService({
-          namaProses: "Balik Nama Mobil",
-          hargaDefault: 850000,
-          keterangan: "Balik nama dari pemilik lama"
-      });
-      
-      res.json({ message: "Seeded successfully" });
   });
 
   return httpServer;

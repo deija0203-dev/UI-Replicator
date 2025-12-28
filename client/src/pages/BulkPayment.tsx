@@ -2,6 +2,8 @@ import { Layout } from "@/components/layout/Layout";
 import { useTransactions, useBulkPayment } from "@/hooks/use-transactions";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
@@ -14,6 +16,9 @@ export default function BulkPayment() {
   const bulkPaymentMutation = useBulkPayment();
   const { toast } = useToast();
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [tanggalDibayar, setTanggalDibayar] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [metode, setMetode] = useState<"TRANSFER" | "CASH">("TRANSFER");
+  const [showPaymentForm, setShowPaymentForm] = useState(false);
 
   const toggleSelectAll = () => {
     if (selectedIds.length === transactions?.length) {
@@ -33,12 +38,22 @@ export default function BulkPayment() {
 
   const handleBulkAction = async (action: "mark_paid" | "unmark_paid") => {
     try {
-      await bulkPaymentMutation.mutateAsync({ ids: selectedIds, action });
+      const selectedTransactions = transactions?.filter((t: any) => selectedIds.includes(t.id)) || [];
+      const totalDp = selectedTransactions.reduce((sum: number, t: any) => sum + (t.totalAkhir || 0), 0);
+      
+      await bulkPaymentMutation.mutateAsync({ 
+        ids: selectedIds, 
+        action,
+        tanggalDibayar: action === "mark_paid" ? tanggalDibayar : undefined,
+        metode: action === "mark_paid" ? metode : undefined,
+        dpAmount: action === "mark_paid" ? totalDp : undefined,
+      });
       toast({
         title: "Success",
-        description: `Successfully updated ${selectedIds.length} transactions.`,
+        description: `Successfully marked ${selectedIds.length} transactions as paid.`,
       });
       setSelectedIds([]);
+      setShowPaymentForm(false);
     } catch (error) {
       toast({
         title: "Error",
@@ -58,15 +73,67 @@ export default function BulkPayment() {
         <div className="flex gap-2">
            <Button 
             variant="default"
-            disabled={selectedIds.length === 0 || bulkPaymentMutation.isPending}
-            onClick={() => handleBulkAction("mark_paid")}
-            className="bg-green-600 hover:bg-green-700"
+            disabled={selectedIds.length === 0}
+            onClick={() => setShowPaymentForm(!showPaymentForm)}
+            className="bg-blue-600 hover:bg-blue-700"
           >
-            {bulkPaymentMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             Tandai Lunas ({selectedIds.length})
           </Button>
         </div>
       </div>
+
+      {showPaymentForm && selectedIds.length > 0 && (
+        <div className="bg-card border border-border rounded-lg p-6 mb-6">
+          <h2 className="text-lg font-semibold mb-4">Detail Pembayaran</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+            <div>
+              <label className="block text-sm font-medium mb-1">Tanggal Dibayar</label>
+              <Input 
+                type="date" 
+                value={tanggalDibayar}
+                onChange={(e) => setTanggalDibayar(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Metode Pembayaran</label>
+              <Select value={metode} onValueChange={(v: any) => setMetode(v)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="TRANSFER">Transfer</SelectItem>
+                  <SelectItem value="CASH">Tunai</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Total DP</label>
+              <Input 
+                type="text" 
+                disabled
+                value={`Rp ${transactions?.filter((t: any) => selectedIds.includes(t.id)).reduce((sum: number, t: any) => sum + (t.totalAkhir || 0), 0).toLocaleString()}`}
+              />
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button 
+              onClick={() => handleBulkAction("mark_paid")}
+              disabled={bulkPaymentMutation.isPending}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              {bulkPaymentMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Konfirmasi Pembayaran
+            </Button>
+            <Button 
+              variant="outline"
+              onClick={() => setShowPaymentForm(false)}
+              disabled={bulkPaymentMutation.isPending}
+            >
+              Batal
+            </Button>
+          </div>
+        </div>
+      )}
 
       <div className="bg-card rounded-xl border border-border shadow-sm p-0 overflow-hidden">
         {isLoading ? (

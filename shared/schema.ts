@@ -33,18 +33,22 @@ export const services = pgTable("services", {
 
 export const transactions = pgTable("transactions", {
   id: serial("id").primaryKey(),
-  noKwitansi: text("no_kwitansi").unique(), // Generated automatically
-  jenisKwitansi: text("jenis_kwitansi").notNull(), // e.g. "Adira (ADR)"
+  noKwitansi: text("no_kwitansi").unique(),
+  jenisKwitansi: text("jenis_kwitansi").notNull(),
   status: transactionStatusEnum("status").default("DRAFT"),
   tempatPembuatan: text("tempat_pembuatan").notNull(),
   tanggalKwitansi: timestamp("tanggal_kwitansi").defaultNow(),
   metode: paymentMethodEnum("metode").default("TRANSFER"),
   
+  // Payment tracking (for bulk payment)
+  tanggalDibayar: timestamp("tanggal_dibayar"),
+  dpAmount: integer("dp_amount").default(0),
+  
   // Relations
   clientId: integer("client_id").references(() => clients.id),
   serviceId: integer("service_id").references(() => services.id),
 
-  // Snapshot Data (Optional but recommended)
+  // Snapshot Data
   snapshotNamaNasabah: text("snapshot_nama_nasabah"),
 
   // Vehicle & Contract Data
@@ -90,13 +94,23 @@ export const transactions = pgTable("transactions", {
 
 export const invoices = pgTable("invoices", {
   id: serial("id").primaryKey(),
-  noInvoice: text("no_invoice").unique(), // Generated automatically
+  noInvoice: text("no_invoice").unique(),
   transactionId: integer("transaction_id").references(() => transactions.id).unique(),
+  
+  // Invoice details
   totalInvoice: integer("total_invoice").default(0),
   pembayaran: integer("pembayaran").default(0),
   sisa: integer("sisa").default(0),
   status: invoiceStatusEnum("status").default("DRAFT"),
   tanggalInvoice: timestamp("tanggal_invoice").defaultNow(),
+  
+  // Cost realization (actual costs from transaction)
+  biayaJasaActual: integer("biaya_jasa_actual").default(0),
+  pajakActual: integer("pajak_actual").default(0),
+  swdkljActual: integer("swdklj_actual").default(0),
+  tunggakanActual: integer("tunggakan_actual").default(0),
+  biayaTambahanActual: integer("biaya_tambahan_actual").default(0),
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

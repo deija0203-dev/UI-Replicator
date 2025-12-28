@@ -29,13 +29,14 @@ export interface IStorage {
   createTransaction(transaction: InsertTransaction): Promise<Transaction>;
   updateTransaction(id: number, transaction: Partial<InsertTransaction>): Promise<Transaction>;
   deleteTransaction(id: number): Promise<void>;
-  bulkUpdateTransactionStatus(ids: number[], status: "DIBAYAR" | "DITERBITKAN"): Promise<void>;
+  bulkUpdatePayment(ids: number[], data: { tanggalDibayar?: Date; metode?: string; dpAmount?: number }): Promise<void>;
 
   // Invoices
   getInvoices(): Promise<Invoice[]>;
   getInvoice(id: number): Promise<Invoice | undefined>;
   createInvoice(invoice: InsertInvoice): Promise<Invoice>;
   getInvoiceByTransactionId(transactionId: number): Promise<Invoice | undefined>;
+  getEligibleTransactionsForInvoice(): Promise<TransactionWithRelations[]>;
   
   // Reporting & Dashboard
   getDashboardStats(): Promise<any>;
@@ -44,6 +45,23 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
+  // Helper: Extract prefix from jenisKwitansi and generate number
+  private async generateNoKwitansi(jenisKwitansi: string): Promise<string> {
+    // Extract prefix: "Adira (ADR)" → "ADR", "WP (TWP)" → "TWP", etc.
+    const match = jenisKwitansi.match(/\(([A-Z]+)\)/);
+    const prefix = match ? match[1] : "ADR";
+    
+    const year = new Date().getFullYear();
+    
+    // Count transactions with this prefix in the current year
+    const allTx = await db.select().from(transactions).where(
+      sql`YEAR(${transactions.createdAt}) = ${year}`
+    );
+    const countForPrefix = allTx.filter(t => t.noKwitansi?.startsWith(prefix)).length + 1;
+    
+    return `${prefix}-${year}-${countForPrefix.toString().padStart(4, '0')}`;
+  }
+
   // Clients
   async getClients(): Promise<Client[]> {
     return await db.select().from(clients).orderBy(desc(clients.createdAt));
@@ -86,7 +104,7 @@ export class DatabaseStorage implements IStorage {
 
   // Transactions
   async getTransactions(filter?: { status?: string; search?: string }): Promise<TransactionWithRelations[]> {
-    let query = db.query.transactions.findMany({
+    return await db.query.transactions.findMany({
       with: {
         client: true,
         service: true,
@@ -94,12 +112,6 @@ export class DatabaseStorage implements IStorage {
       },
       orderBy: desc(transactions.createdAt),
     });
-    
-    // Note: Complex filtering usually better with basic select + joins if Drizzle query builder limitations met
-    // For simplicity in MVP, we return all and filter in memory or add simple where clauses
-    // Real implementation should use dynamic where clause construction
-    
-    return await query; 
   }
 
   async getTransaction(id: number): Promise<TransactionWithRelations | undefined> {
@@ -114,12 +126,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
-    // Generate No Kwitansi: ADR-YYYY-####
-    const year = new Date().getFullYear();
-    const countResult = await db.select({ count: sql<number>`count(*)` }).from(transactions);
-    const count = Number(countResult[0].count) + 1;
-    const noKwitansi = `ADR-${year}-${count.toString().padStart(4, '0')}`;
-
+    const noKwitansi = await this.generateNoKwitansi(transaction.jenisKwitansi || "ADR");
+    
     const [newTx] = await db.insert(transactions).values({
       ...transaction,
       noKwitansi,
@@ -136,9 +144,15 @@ export class DatabaseStorage implements IStorage {
     await db.delete(transactions).where(eq(transactions.id, id));
   }
 
-  async bulkUpdateTransactionStatus(ids: number[], status: "DIBAYAR" | "DITERBITKAN"): Promise<void> {
+  async bulkUpdatePayment(ids: number[], data: { tanggalDibayar?: Date; metode?: string; dpAmount?: number }): Promise<void> {
     await db.update(transactions)
-      .set({ status })
+      .set({ 
+        status: "DIBAYAR",
+        tanggalDibayar: data.tanggalDibayar,
+        metode: data.metode as any,
+        dpAmount: data.dpAmount,
+        updatedAt: new Date(),
+      })
       .where(inArray(transactions.id, ids));
   }
 
@@ -148,16 +162,24 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getInvoice(id: number): Promise<Invoice | undefined> {
-    const [invoice] = await db.select().from(invoices).where(eq(invoices.id, id));
-    return invoice;
+    return await db.query.invoices.findFirst({
+      where: eq(invoices.id, id),
+      with: {
+        transaction: {
+          with: {
+            client: true,
+            service: true,
+          }
+        }
+      }
+    });
   }
 
   async createInvoice(invoice: InsertInvoice): Promise<Invoice> {
-     // Generate No Invoice: INV-YYYY-####
-     const year = new Date().getFullYear();
-     const countResult = await db.select({ count: sql<number>`count(*)` }).from(invoices);
-     const count = Number(countResult[0].count) + 1;
-     const noInvoice = `INV-${year}-${count.toString().padStart(4, '0')}`;
+    const year = new Date().getFullYear();
+    const countResult = await db.select({ count: sql<number>`count(*)` }).from(invoices);
+    const count = Number(countResult[0].count) + 1;
+    const noInvoice = `INV-${year}-${count.toString().padStart(4, '0')}`;
 
     const [newInvoice] = await db.insert(invoices).values({
       ...invoice,
@@ -171,6 +193,20 @@ export class DatabaseStorage implements IStorage {
     return invoice;
   }
 
+  async getEligibleTransactionsForInvoice(): Promise<TransactionWithRelations[]> {
+    // Get transactions with DIBAYAR status that don't have an invoice
+    const allTx = await db.query.transactions.findMany({
+      where: eq(transactions.status, "DIBAYAR"),
+      with: {
+        client: true,
+        service: true,
+        invoice: true,
+      }
+    });
+    
+    return allTx.filter(tx => !tx.invoice);
+  }
+
   // Dashboard Stats
   async getDashboardStats(): Promise<any> {
     const allTransactions = await db.select().from(transactions);
@@ -180,11 +216,8 @@ export class DatabaseStorage implements IStorage {
     const belumDibayar = allTransactions.filter(t => t.status !== 'DIBAYAR' && t.status !== 'VOID').length;
     const sudahDibayar = allTransactions.filter(t => t.status === 'DIBAYAR').length;
     const invoiceTerbit = allInvoices.length;
-    
-    // Sum totalAkhir
     const totalOmzet = allTransactions.reduce((sum, t) => sum + (t.totalAkhir || 0), 0);
     
-    // Mock chart data for now
     const transaksiPerBulan = [
       { month: 'Jan', count: 12 },
       { month: 'Feb', count: 19 },
@@ -200,19 +233,18 @@ export class DatabaseStorage implements IStorage {
       cards: { totalTransaksi, belumDibayar, sudahDibayar, invoiceTerbit, totalOmzet },
       transaksiPerBulan,
       pieJenisProses,
-      transaksiLama: [] // Implement logic for > 7 days
+      transaksiLama: []
     };
   }
 
   async getTransactionsByMonth(month: number, year: number): Promise<TransactionWithRelations[]> {
-    // Basic implementation - in real app use proper date filtering
-     return await db.query.transactions.findMany({
+    return await db.query.transactions.findMany({
       with: { client: true, service: true, invoice: true }
     });
   }
 
   async getOperationalReport(month: number, year: number): Promise<TransactionWithRelations[]> {
-      return await db.query.transactions.findMany({
+    return await db.query.transactions.findMany({
       with: { client: true, service: true, invoice: true }
     });
   }
