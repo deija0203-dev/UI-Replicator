@@ -155,9 +155,9 @@ export default function CreateTransaction() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="ADR">ADR - Adira</SelectItem>
-                              <SelectItem value="TWP">TWP - WealthPlus</SelectItem>
-                              <SelectItem value="KPR">KPR - Kredit Properti</SelectItem>
+                              <SelectItem value="ADR">Adira</SelectItem>
+                              <SelectItem value="TWP">WP</SelectItem>
+                              <SelectItem value="KPR">Koperasi</SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage />
