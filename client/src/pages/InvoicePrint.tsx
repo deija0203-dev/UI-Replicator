@@ -5,7 +5,8 @@ import { useEffect } from "react";
 
 export default function InvoicePrint() {
   const [location] = useLocation();
-  const id = Number(location.split("/")[2]);
+  const match = location.match(/\/invoices\/(\d+)\/print/);
+  const id = match ? Number(match[1]) : 0;
   const { data: invoice, isLoading } = useInvoice(id);
 
   useEffect(() => {
