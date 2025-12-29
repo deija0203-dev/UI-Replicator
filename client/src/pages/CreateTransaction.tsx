@@ -56,7 +56,7 @@ export default function CreateTransaction() {
   const form = useForm<InsertTransaction>({
     resolver: zodResolver(insertTransactionSchema),
     defaultValues: {
-      jenisKwitansi: "Adira (ADR)",
+      jenisKwitansi: "ADR",
       tempatPembuatan: "Jakarta",
       metode: "TRANSFER",
       jenisKendaraan: "MOTOR",
@@ -66,7 +66,6 @@ export default function CreateTransaction() {
       pembulatan: 0,
       totalEstimasi: 0,
       totalAkhir: 0,
-      // Initialize other numeric fields to 0
       bbnkb: 0, pkbPokok: 0, pkbDenda: 0, swdklljPokok: 0, swdklljDenda: 0,
       admSTNK: 0, admTNKB: 0, pnbpNopolPilihan: 0, pajakTerlambatTahun: 0,
       pajakTerlambatNominal: 0
@@ -156,9 +155,9 @@ export default function CreateTransaction() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="Adira (ADR)">Adira (ADR)</SelectItem>
-                              <SelectItem value="FIF Group">FIF Group</SelectItem>
-                              <SelectItem value="Personal">Personal</SelectItem>
+                              <SelectItem value="ADR">ADR - Adira</SelectItem>
+                              <SelectItem value="TWP">TWP - WealthPlus</SelectItem>
+                              <SelectItem value="KPR">KPR - Kredit Properti</SelectItem>
                             </SelectContent>
                           </Select>
                           <FormMessage />

@@ -4,7 +4,14 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Link } from "wouter";
 import { format } from "date-fns";
-import { FileText, Plus } from "lucide-react";
+import { FileText, Plus, Eye, MoreHorizontal } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function InvoicesList() {
   const { data: invoices, isLoading } = useInvoices();
@@ -36,12 +43,13 @@ export default function InvoicesList() {
                 <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Nasabah</th>
                 <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Status</th>
                 <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">Total</th>
+                <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="[&_tr:last-child]:border-0">
               {invoices?.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-muted-foreground">
+                  <td colSpan={7} className="p-8 text-center text-muted-foreground">
                     Belum ada invoice diterbitkan
                   </td>
                 </tr>
@@ -54,6 +62,24 @@ export default function InvoicesList() {
                     <td className="p-4 font-medium">{inv.transaction?.snapshotNamaNasabah}</td>
                     <td className="p-4"><StatusBadge status={inv.status} /></td>
                     <td className="p-4 text-right font-medium text-primary">Rp {inv.totalInvoice.toLocaleString()}</td>
+                    <td className="p-4 text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" className="h-8 w-8 p-0">
+                            <span className="sr-only">Open menu</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuItem asChild>
+                            <Link href={`/invoices/${inv.id}`} className="cursor-pointer">
+                              <Eye className="mr-2 h-4 w-4" /> Detail
+                            </Link>
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
                   </tr>
                 ))
               )}
