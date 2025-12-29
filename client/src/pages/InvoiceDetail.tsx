@@ -13,7 +13,7 @@ export default function InvoiceDetail() {
   const { data: invoice, isLoading } = useInvoice(id);
 
   const handlePrint = () => {
-    window.print();
+    setLocation(`/invoices/${id}/print`);
   };
 
   const handleDownloadPDF = () => {

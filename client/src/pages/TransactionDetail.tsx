@@ -13,7 +13,7 @@ export default function TransactionDetail() {
   const { data: transaction, isLoading } = useTransaction(id);
 
   const handlePrint = () => {
-    window.print();
+    setLocation(`/transactions/${id}/print`);
   };
 
   const handleDownloadPDF = () => {
