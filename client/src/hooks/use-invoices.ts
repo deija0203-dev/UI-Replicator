@@ -7,7 +7,30 @@ export function useInvoices() {
     queryFn: async () => {
       const res = await fetch(api.invoices.list.path);
       if (!res.ok) throw new Error("Failed to fetch invoices");
-      return api.invoices.list.responses[200].parse(await res.json());
+      return res.json();
+    },
+  });
+}
+
+export function useInvoice(id: number) {
+  return useQuery({
+    queryKey: [api.invoices.get.path, id],
+    queryFn: async () => {
+      const url = buildUrl(api.invoices.get.path, { id });
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Failed to fetch invoice");
+      return res.json();
+    },
+  });
+}
+
+export function useEligibleTransactionsForInvoice() {
+  return useQuery({
+    queryKey: ["/api/invoices/eligible"],
+    queryFn: async () => {
+      const res = await fetch("/api/invoices/eligible");
+      if (!res.ok) throw new Error("Failed to fetch eligible transactions");
+      return res.json();
     },
   });
 }
@@ -15,17 +38,25 @@ export function useInvoices() {
 export function useGenerateInvoice() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { transactionId: number }) => {
+    mutationFn: async (data: {
+      transactionId: number;
+      biayaJasaActual?: number;
+      pajakActual?: number;
+      swdkljActual?: number;
+      tunggakanActual?: number;
+      biayaTambahanActual?: number;
+    }) => {
       const res = await fetch(api.invoices.generate.path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
       if (!res.ok) throw new Error("Failed to generate invoice");
-      return api.invoices.generate.responses[201].parse(await res.json());
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.invoices.list.path] });
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices/eligible"] });
       queryClient.invalidateQueries({ queryKey: [api.dashboard.summary.path] });
     },
   });

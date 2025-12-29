@@ -13,6 +13,7 @@ import BulkPayment from "@/pages/BulkPayment";
 import MasterClients from "@/pages/MasterClients";
 import MasterServices from "@/pages/MasterServices";
 import InvoicesList from "@/pages/InvoicesList";
+import GenerateInvoice from "@/pages/GenerateInvoice";
 
 function Router() {
   return (
@@ -22,10 +23,9 @@ function Router() {
       <Route path="/transactions/new" component={CreateTransaction} />
       <Route path="/transactions/bulk-payment" component={BulkPayment} />
       <Route path="/invoices" component={InvoicesList} />
-      {/* <Route path="/invoices/generate" component={GenerateInvoice} /> */}
+      <Route path="/invoices/generate" component={GenerateInvoice} />
       <Route path="/master/clients" component={MasterClients} />
       <Route path="/master/services" component={MasterServices} />
-      {/* <Route path="/reports" component={Reports} /> */}
       <Route component={NotFound} />
     </Switch>
   );

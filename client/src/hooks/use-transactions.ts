@@ -76,7 +76,13 @@ export function useUpdateTransaction() {
 export function useBulkPayment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { ids: number[]; action: "mark_paid" | "unmark_paid" }) => {
+    mutationFn: async (data: { 
+      ids: number[]; 
+      action: "mark_paid" | "unmark_paid";
+      tanggalDibayar?: string;
+      metode?: "TRANSFER" | "CASH";
+      dpAmount?: number;
+    }) => {
       const res = await fetch(api.transactions.bulkPayment.path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
