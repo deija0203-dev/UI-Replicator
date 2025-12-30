@@ -2,6 +2,7 @@ import { useInvoice } from "@/hooks/use-invoices";
 import { useLocation } from "wouter";
 import { format } from "date-fns";
 import { useEffect } from "react";
+import { formatJenisKwitansi } from "@/lib/utils-transaction";
 
 export default function InvoicePrint() {
   const [location] = useLocation();
