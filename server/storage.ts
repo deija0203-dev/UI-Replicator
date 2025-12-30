@@ -45,17 +45,15 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
-  // Helper: Extract prefix from jenisKwitansi and generate number
+  // Helper: Generate transaction number based on jenis kwitansi
   private async generateNoKwitansi(jenisKwitansi: string): Promise<string> {
-    // Extract prefix: "Adira (ADR)" → "ADR", "WP (TWP)" → "TWP", etc.
-    const match = jenisKwitansi.match(/\(([A-Z]+)\)/);
-    const prefix = match ? match[1] : "ADR";
-    
+    // jenisKwitansi comes as "ADR", "TWP", or "KPR"
+    const prefix = jenisKwitansi || "ADR";
     const year = new Date().getFullYear();
     
     // Count transactions with this prefix in the current year
     const allTx = await db.select().from(transactions).where(
-      sql`YEAR(${transactions.createdAt}) = ${year}`
+      sql`EXTRACT(YEAR FROM ${transactions.createdAt}) = ${year}`
     );
     const countForPrefix = allTx.filter(t => t.noKwitansi?.startsWith(prefix)).length + 1;
     

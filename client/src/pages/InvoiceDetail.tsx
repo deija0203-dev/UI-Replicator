@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ArrowLeft, Download, Printer } from "lucide-react";
 import { format } from "date-fns";
+import { formatJenisKwitansi } from "@/lib/utils-transaction";
 
 export default function InvoiceDetail() {
   const [location, setLocation] = useLocation();

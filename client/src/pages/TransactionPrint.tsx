@@ -2,6 +2,7 @@ import { useTransaction } from "@/hooks/use-transactions";
 import { useLocation } from "wouter";
 import { format } from "date-fns";
 import { useEffect } from "react";
+import { formatJenisKwitansi } from "@/lib/utils-transaction";
 
 export default function TransactionPrint() {
   const [location] = useLocation();
@@ -90,7 +91,7 @@ export default function TransactionPrint() {
                 <tr>
                   <td className="font-semibold w-32">Jenis Kwitansi</td>
                   <td className="px-2">:</td>
-                  <td>{transaction.jenisKwitansi}</td>
+                  <td>{formatJenisKwitansi(transaction.jenisKwitansi)}</td>
                 </tr>
                 <tr>
                   <td className="font-semibold">Tanggal</td>

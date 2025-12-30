@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ArrowLeft, Download, Printer } from "lucide-react";
 import { format } from "date-fns";
+import { formatJenisKwitansi } from "@/lib/utils-transaction";
 
 export default function TransactionDetail() {
   const [location, setLocation] = useLocation();
@@ -71,7 +72,7 @@ export default function TransactionDetail() {
                 </div>
                 <div>
                   <p className="text-muted-foreground">Jenis Kwitansi</p>
-                  <p className="font-semibold">{transaction.jenisKwitansi}</p>
+                  <p className="font-semibold">{formatJenisKwitansi(transaction.jenisKwitansi)}</p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Nasabah</p>
