@@ -5,8 +5,7 @@ import { useEffect } from "react";
 
 export default function TransactionPrint() {
   const [location] = useLocation();
-  const match = location.match(/\/transactions\/(\d+)\/print/);
-  const id = match ? Number(match[1]) : 0;
+  const id = Number(location.split("/")[2]);
   const { data: transaction, isLoading } = useTransaction(id);
 
   useEffect(() => {
