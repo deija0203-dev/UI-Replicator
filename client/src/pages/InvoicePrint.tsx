@@ -1,12 +1,12 @@
 import { useInvoice } from "@/hooks/use-invoices";
-import { useLocation } from "wouter";
+import { useRoute } from "wouter";
 import { format } from "date-fns";
 import { useEffect } from "react";
 import { formatJenisKwitansi } from "@/lib/utils-transaction";
 
 export default function InvoicePrint() {
-  const [location] = useLocation();
-  const id = Number(location.split("/")[2]);
+  const [match, params] = useRoute("/invoices/:id/print");
+  const id = match ? Number(params.id) : 0;
   const { data: invoice, isLoading } = useInvoice(id);
 
   useEffect(() => {
