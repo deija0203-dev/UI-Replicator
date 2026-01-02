@@ -18,6 +18,7 @@ import InvoicesList from "@/pages/InvoicesList";
 import InvoiceDetail from "@/pages/InvoiceDetail";
 import InvoicePrint from "@/pages/InvoicePrint";
 import GenerateInvoice from "@/pages/GenerateInvoice";
+import Reports from "@/pages/Reports";
 
 function Router() {
   return (
@@ -34,6 +35,7 @@ function Router() {
       <Route path="/invoices/generate" component={GenerateInvoice} />
       <Route path="/master/clients" component={MasterClients} />
       <Route path="/master/services" component={MasterServices} />
+      <Route path="/reports" component={Reports} />
       <Route component={NotFound} />
     </Switch>
   );
