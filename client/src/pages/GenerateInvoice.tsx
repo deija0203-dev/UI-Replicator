@@ -12,13 +12,18 @@ import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, ArrowLeft, FileText } from "lucide-react";
 import { format } from "date-fns";
+import { useEffect } from "react";
 
 const generateInvoiceFormSchema = z.object({
-  biayaJasaActual: z.coerce.number().min(0).optional().default(0),
-  pajakActual: z.coerce.number().min(0).optional().default(0),
+  bpkbActual: z.coerce.number().min(0).optional().default(0),
+  pkbActual: z.coerce.number().min(0).optional().default(0),
   swdkljActual: z.coerce.number().min(0).optional().default(0),
-  tunggakanActual: z.coerce.number().min(0).optional().default(0),
-  biayaTambahanActual: z.coerce.number().min(0).optional().default(0),
+  dendaActual: z.coerce.number().min(0).optional().default(0),
+  admSTNKActual: z.coerce.number().min(0).optional().default(0),
+  admTNKBActual: z.coerce.number().min(0).optional().default(0),
+  kertasGesek: z.coerce.number().min(0).optional().default(0),
+  legalitirCF: z.coerce.number().min(0).optional().default(0),
+  jasaBCC: z.coerce.number().min(0).optional().default(0),
   pembayaranDiterima: z.coerce.number().min(0).optional().default(0),
 });
 
@@ -58,7 +63,7 @@ function EligibleTransactionsList() {
                 <TableHead>No Kwitansi</TableHead>
                 <TableHead>Nasabah</TableHead>
                 <TableHead>Jenis Proses</TableHead>
-                <TableHead>Tanggal</TableHead>
+                <TableHead>No Polisi</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Total Akhir</TableHead>
                 <TableHead className="text-center">Action</TableHead>
@@ -70,13 +75,7 @@ function EligibleTransactionsList() {
                   <TableCell className="font-mono">{tx.noKwitansi}</TableCell>
                   <TableCell>{tx.snapshotNamaNasabah}</TableCell>
                   <TableCell>{tx.snapshotNamaProses}</TableCell>
-                  <TableCell>
-                    {tx.tanggalDibayar
-                      ? format(new Date(tx.tanggalDibayar), "dd/MM/yyyy")
-                      : tx.tanggal
-                      ? format(new Date(tx.tanggal), "dd/MM/yyyy")
-                      : "-"}
-                  </TableCell>
+                  <TableCell className="font-mono">{tx.noPolisi}</TableCell>
                   <TableCell>
                     <Badge variant={tx.status === "DIBAYAR" ? "default" : "secondary"}>
                       {tx.status}
@@ -116,21 +115,46 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
   const form = useForm<GenerateInvoiceForm>({
     resolver: zodResolver(generateInvoiceFormSchema),
     defaultValues: {
-      biayaJasaActual: 0,
-      pajakActual: 0,
+      bpkbActual: 0,
+      pkbActual: 0,
       swdkljActual: 0,
-      tunggakanActual: 0,
-      biayaTambahanActual: 0,
+      dendaActual: 0,
+      admSTNKActual: 0,
+      admTNKBActual: 0,
+      kertasGesek: 0,
+      legalitirCF: 0,
+      jasaBCC: 0,
       pembayaranDiterima: 0,
     },
   });
 
+  useEffect(() => {
+    if (selectedTx) {
+      form.reset({
+        bpkbActual: selectedTx.bbnkb || 0,
+        pkbActual: (selectedTx.pkbPokok || 0),
+        swdkljActual: (selectedTx.swdklljPokok || 0),
+        dendaActual: (selectedTx.pkbDenda || 0) + (selectedTx.swdklljDenda || 0),
+        admSTNKActual: selectedTx.admSTNK || 0,
+        admTNKBActual: selectedTx.admTNKB || 0,
+        kertasGesek: 0,
+        legalitirCF: 0,
+        jasaBCC: selectedTx.biayaJasa || 0,
+        pembayaranDiterima: 0,
+      });
+    }
+  }, [selectedTx, form]);
+
   const totalCost =
-    (form.watch("biayaJasaActual") || 0) +
-    (form.watch("pajakActual") || 0) +
+    (form.watch("bpkbActual") || 0) +
+    (form.watch("pkbActual") || 0) +
     (form.watch("swdkljActual") || 0) +
-    (form.watch("tunggakanActual") || 0) +
-    (form.watch("biayaTambahanActual") || 0);
+    (form.watch("dendaActual") || 0) +
+    (form.watch("admSTNKActual") || 0) +
+    (form.watch("admTNKBActual") || 0) +
+    (form.watch("kertasGesek") || 0) +
+    (form.watch("legalitirCF") || 0) +
+    (form.watch("jasaBCC") || 0);
   const pembayaranDiterima = form.watch("pembayaranDiterima") || 0;
   const sisa = totalCost - pembayaranDiterima;
 
@@ -138,11 +162,15 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
     try {
       await generateInvoiceMutation.mutateAsync({
         transactionId,
-        biayaJasaActual: values.biayaJasaActual,
-        pajakActual: values.pajakActual,
+        bpkbActual: values.bpkbActual,
+        pkbActual: values.pkbActual,
         swdkljActual: values.swdkljActual,
-        tunggakanActual: values.tunggakanActual,
-        biayaTambahanActual: values.biayaTambahanActual,
+        dendaActual: values.dendaActual,
+        admSTNKActual: values.admSTNKActual,
+        admTNKBActual: values.admTNKBActual,
+        kertasGesek: values.kertasGesek,
+        legalitirCF: values.legalitirCF,
+        jasaBCC: values.jasaBCC,
         pembayaranDiterima: values.pembayaranDiterima,
       });
       toast({
@@ -192,7 +220,7 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Generate Invoice</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Generate Invoice (Tanda Terima)</h1>
           <p className="text-muted-foreground mt-1">
             {selectedTx.noKwitansi} - {selectedTx.snapshotNamaNasabah}
           </p>
@@ -220,25 +248,31 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
                       <span className="ml-2">{selectedTx.snapshotNamaProses}</span>
                     </div>
                     <div>
-                      <span className="text-muted-foreground">Status:</span>
-                      <Badge variant={selectedTx.status === "DIBAYAR" ? "default" : "secondary"} className="ml-2">
-                        {selectedTx.status}
-                      </Badge>
+                      <span className="text-muted-foreground">No Polisi:</span>
+                      <span className="ml-2 font-mono">{selectedTx.noPolisi}</span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Merk/Tipe:</span>
+                      <span className="ml-2">{selectedTx.merkTahun}</span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Jenis Kendaraan:</span>
+                      <span className="ml-2">{selectedTx.jenisKendaraan}</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="border-t pt-6">
-                  <h3 className="font-semibold mb-4">Rincian Biaya Aktual</h3>
-                  <div className="grid grid-cols-2 gap-4">
+                  <h3 className="font-semibold mb-4">Estimasi Biaya (dari data transaksi)</h3>
+                  <div className="grid grid-cols-3 gap-4">
                     <FormField
                       control={form.control}
-                      name="biayaJasaActual"
+                      name="bpkbActual"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Biaya Jasa</FormLabel>
+                          <FormLabel>BPKB</FormLabel>
                           <FormControl>
-                            <Input type="number" placeholder="0" {...field} data-testid="input-biaya-jasa" />
+                            <Input type="number" placeholder="0" {...field} data-testid="input-bpkb" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -246,12 +280,12 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
                     />
                     <FormField
                       control={form.control}
-                      name="pajakActual"
+                      name="pkbActual"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Pajak</FormLabel>
+                          <FormLabel>PKB</FormLabel>
                           <FormControl>
-                            <Input type="number" placeholder="0" {...field} data-testid="input-pajak" />
+                            <Input type="number" placeholder="0" {...field} data-testid="input-pkb" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -262,9 +296,9 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
                       name="swdkljActual"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>SWDKLJ</FormLabel>
+                          <FormLabel>SWDKLLJ</FormLabel>
                           <FormControl>
-                            <Input type="number" placeholder="0" {...field} data-testid="input-swdklj" />
+                            <Input type="number" placeholder="0" {...field} data-testid="input-swdkllj" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -272,12 +306,12 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
                     />
                     <FormField
                       control={form.control}
-                      name="tunggakanActual"
+                      name="dendaActual"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Tunggakan</FormLabel>
+                          <FormLabel>Denda</FormLabel>
                           <FormControl>
-                            <Input type="number" placeholder="0" {...field} data-testid="input-tunggakan" />
+                            <Input type="number" placeholder="0" {...field} data-testid="input-denda" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -285,12 +319,70 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
                     />
                     <FormField
                       control={form.control}
-                      name="biayaTambahanActual"
+                      name="admSTNKActual"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Biaya Tambahan</FormLabel>
+                          <FormLabel>ADM STNK</FormLabel>
                           <FormControl>
-                            <Input type="number" placeholder="0" {...field} data-testid="input-biaya-tambahan" />
+                            <Input type="number" placeholder="0" {...field} data-testid="input-adm-stnk" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="admTNKBActual"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>ADM TNKB</FormLabel>
+                          <FormControl>
+                            <Input type="number" placeholder="0" {...field} data-testid="input-adm-tnkb" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+
+                <div className="border-t pt-6">
+                  <h3 className="font-semibold mb-4">Biaya Tambahan (input baru)</h3>
+                  <div className="grid grid-cols-3 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="kertasGesek"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Kertas Gesek</FormLabel>
+                          <FormControl>
+                            <Input type="number" placeholder="0" {...field} data-testid="input-kertas-gesek" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="legalitirCF"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Legalitir CF</FormLabel>
+                          <FormControl>
+                            <Input type="number" placeholder="0" {...field} data-testid="input-legalitir" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="jasaBCC"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Jasa BCC</FormLabel>
+                          <FormControl>
+                            <Input type="number" placeholder="0" {...field} data-testid="input-jasa-bcc" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -306,9 +398,9 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
                     name="pembayaranDiterima"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Pembayaran Diterima</FormLabel>
+                        <FormLabel>Uang Muka</FormLabel>
                         <FormControl>
-                          <Input type="number" placeholder="Masukkan jumlah pembayaran" {...field} data-testid="input-pembayaran-diterima" />
+                          <Input type="number" placeholder="Masukkan jumlah uang muka" {...field} data-testid="input-uang-muka" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -344,32 +436,56 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
         </div>
 
         <div className="bg-card border border-border rounded-lg p-6 h-fit">
-          <h3 className="font-semibold mb-4">Summary</h3>
-          <div className="space-y-3 text-sm">
+          <h3 className="font-semibold mb-4">Summary Tanda Terima</h3>
+          <div className="space-y-2 text-sm">
             <div className="flex justify-between">
-              <span className="text-muted-foreground">No Kwitansi:</span>
-              <span className="font-mono">{selectedTx.noKwitansi}</span>
+              <span className="text-muted-foreground">BPKB:</span>
+              <span className="font-mono">Rp {(form.watch("bpkbActual") || 0).toLocaleString()}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Nasabah:</span>
-              <span>{selectedTx.snapshotNamaNasabah}</span>
+              <span className="text-muted-foreground">PKB:</span>
+              <span className="font-mono">Rp {(form.watch("pkbActual") || 0).toLocaleString()}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Tanggal Dibayar:</span>
-              <span>{selectedTx.tanggalDibayar ? format(new Date(selectedTx.tanggalDibayar), "dd/MM/yyyy") : "-"}</span>
+              <span className="text-muted-foreground">SWDKLLJ:</span>
+              <span className="font-mono">Rp {(form.watch("swdkljActual") || 0).toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Denda:</span>
+              <span className="font-mono">Rp {(form.watch("dendaActual") || 0).toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">ADM STNK:</span>
+              <span className="font-mono">Rp {(form.watch("admSTNKActual") || 0).toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">ADM TNKB:</span>
+              <span className="font-mono">Rp {(form.watch("admTNKBActual") || 0).toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Kertas Gesek:</span>
+              <span className="font-mono">Rp {(form.watch("kertasGesek") || 0).toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Legalitir CF:</span>
+              <span className="font-mono">Rp {(form.watch("legalitirCF") || 0).toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Jasa BCC:</span>
+              <span className="font-mono">Rp {(form.watch("jasaBCC") || 0).toLocaleString()}</span>
             </div>
             <hr className="my-2" />
             <div className="flex justify-between font-semibold">
               <span>Total Biaya:</span>
-              <span>Rp {totalCost.toLocaleString()}</span>
+              <span className="font-mono">Rp {totalCost.toLocaleString()}</span>
             </div>
             <div className="flex justify-between text-blue-600">
-              <span>Pembayaran Diterima:</span>
-              <span>Rp {pembayaranDiterima.toLocaleString()}</span>
+              <span>Uang Muka:</span>
+              <span className="font-mono">Rp {pembayaranDiterima.toLocaleString()}</span>
             </div>
             <div className={`flex justify-between font-semibold ${sisa > 0 ? "text-orange-600" : "text-green-600"}`}>
-              <span>{sisa > 0 ? "Sisa/Kurang:" : "Lebih:"}</span>
-              <span>Rp {Math.abs(sisa).toLocaleString()}</span>
+              <span>Sisa:</span>
+              <span className="font-mono">Rp {Math.abs(sisa).toLocaleString()}</span>
             </div>
           </div>
         </div>

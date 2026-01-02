@@ -145,7 +145,8 @@ export async function registerRoutes(
 
   app.post(api.invoices.generate.path, async (req, res) => {
     try {
-      const { transactionId, biayaJasaActual, pajakActual, swdkljActual, tunggakanActual, biayaTambahanActual, pembayaranDiterima } = generateInvoiceSchema.parse(req.body);
+      const data = generateInvoiceSchema.parse(req.body);
+      const { transactionId, bpkbActual, pkbActual, swdkljActual, dendaActual, admSTNKActual, admTNKBActual, kertasGesek, legalitirCF, jasaBCC, pembayaranDiterima } = data;
       
       // Check if exists
       const existing = await storage.getInvoiceByTransactionId(transactionId);
@@ -159,7 +160,8 @@ export async function registerRoutes(
       }
 
       // Calculate total invoice from actual costs
-      const actualTotal = (biayaJasaActual || 0) + (pajakActual || 0) + (swdkljActual || 0) + (tunggakanActual || 0) + (biayaTambahanActual || 0);
+      const actualTotal = (bpkbActual || 0) + (pkbActual || 0) + (swdkljActual || 0) + (dendaActual || 0) + 
+                          (admSTNKActual || 0) + (admTNKBActual || 0) + (kertasGesek || 0) + (legalitirCF || 0) + (jasaBCC || 0);
       const pembayaran = pembayaranDiterima || 0;
       const sisa = actualTotal - pembayaran;
 
@@ -170,11 +172,15 @@ export async function registerRoutes(
         sisa,
         status: pembayaran >= actualTotal ? "LUNAS" : "TERBIT",
         tanggalInvoice: new Date(),
-        biayaJasaActual: biayaJasaActual || 0,
-        pajakActual: pajakActual || 0,
+        bpkbActual: bpkbActual || 0,
+        pkbActual: pkbActual || 0,
         swdkljActual: swdkljActual || 0,
-        tunggakanActual: tunggakanActual || 0,
-        biayaTambahanActual: biayaTambahanActual || 0,
+        dendaActual: dendaActual || 0,
+        admSTNKActual: admSTNKActual || 0,
+        admTNKBActual: admTNKBActual || 0,
+        kertasGesek: kertasGesek || 0,
+        legalitirCF: legalitirCF || 0,
+        jasaBCC: jasaBCC || 0,
       });
       
       res.status(201).json(invoice);

@@ -40,11 +40,15 @@ export function useGenerateInvoice() {
   return useMutation({
     mutationFn: async (data: {
       transactionId: number;
-      biayaJasaActual?: number;
-      pajakActual?: number;
+      bpkbActual?: number;
+      pkbActual?: number;
       swdkljActual?: number;
-      tunggakanActual?: number;
-      biayaTambahanActual?: number;
+      dendaActual?: number;
+      admSTNKActual?: number;
+      admTNKBActual?: number;
+      kertasGesek?: number;
+      legalitirCF?: number;
+      jasaBCC?: number;
       pembayaranDiterima?: number;
     }) => {
       const res = await fetch(api.invoices.generate.path, {

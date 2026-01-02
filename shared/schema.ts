@@ -104,10 +104,20 @@ export const invoices = pgTable("invoices", {
   status: invoiceStatusEnum("status").default("DRAFT"),
   tanggalInvoice: timestamp("tanggal_invoice").defaultNow(),
   
-  // Cost realization (actual costs from transaction)
+  // Cost breakdown (matching TANDA TERIMA format)
+  bpkbActual: integer("bpkb_actual").default(0),
+  pkbActual: integer("pkb_actual").default(0),
+  swdkljActual: integer("swdklj_actual").default(0),
+  dendaActual: integer("denda_actual").default(0),
+  admSTNKActual: integer("adm_stnk_actual").default(0),
+  admTNKBActual: integer("adm_tnkb_actual").default(0),
+  kertasGesek: integer("kertas_gesek").default(0),
+  legalitirCF: integer("legalitir_cf").default(0),
+  jasaBCC: integer("jasa_bcc").default(0),
+  
+  // Legacy fields for backward compatibility
   biayaJasaActual: integer("biaya_jasa_actual").default(0),
   pajakActual: integer("pajak_actual").default(0),
-  swdkljActual: integer("swdklj_actual").default(0),
   tunggakanActual: integer("tunggakan_actual").default(0),
   biayaTambahanActual: integer("biaya_tambahan_actual").default(0),
   

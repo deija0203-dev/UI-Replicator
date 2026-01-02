@@ -1,8 +1,8 @@
 import { useInvoice } from "@/hooks/use-invoices";
 import { useRoute } from "wouter";
 import { format } from "date-fns";
+import { id as localeId } from "date-fns/locale";
 import { useEffect } from "react";
-import { formatJenisKwitansi } from "@/lib/utils-transaction";
 
 export default function InvoicePrint() {
   const [match, params] = useRoute("/invoices/:id/print");
@@ -11,7 +11,7 @@ export default function InvoicePrint() {
 
   useEffect(() => {
     if (!isLoading && invoice) {
-      window.print();
+      setTimeout(() => window.print(), 500);
     }
   }, [isLoading, invoice]);
 
@@ -22,212 +22,186 @@ export default function InvoicePrint() {
   const tx = invoice.transaction;
   const client = tx.client;
 
+  const getDayName = (date: Date) => {
+    const days = ["MINGGU", "SENIN", "SELASA", "RABU", "KAMIS", "JUMAT", "SABTU"];
+    return days[date.getDay()];
+  };
+
+  const tanggal = new Date(invoice.tanggalInvoice);
+  const tanggalFormatted = format(tanggal, "dd / MM / yyyy");
+
   return (
-    <div className="min-h-screen bg-white p-8" style={{ fontFamily: '"Times New Roman", Times, serif' }}>
+    <div className="min-h-screen bg-pink-50 p-4" style={{ fontFamily: 'Arial, sans-serif', fontSize: '11px', backgroundColor: '#fce4ec' }}>
       <style>{`
         @media print {
           body { margin: 0; padding: 0; }
-          .print-container { margin: 0; padding: 0; }
+          .print-container { margin: 0; padding: 5px; }
         }
+        @page { margin: 5mm; size: landscape; }
       `}</style>
 
-      <div className="print-container max-w-4xl mx-auto">
+      <div className="print-container max-w-3xl mx-auto" style={{ backgroundColor: '#fce4ec' }}>
         {/* Header */}
-        <div className="border-b-2 border-black pb-4 mb-6">
-          <div className="text-center mb-4">
-            <h1 className="text-2xl font-bold">BIRO JASA ADMINISTRASI KENDARAAN</h1>
-            <p className="text-sm text-gray-600">Jl. Merdeka No. 123, Jakarta 12345</p>
-            <p className="text-sm text-gray-600">Telp. 021-1234567 | Email: info@birojasa.co.id</p>
-          </div>
+        <div className="text-center mb-2">
+          <h1 className="text-xl font-bold" style={{ color: '#1565c0' }}>BIRO JASA</h1>
+          <h2 className="text-lg font-bold" style={{ color: '#1565c0' }}>BIRU KHATULISTIWA ABADI</h2>
+          <p className="text-xs">Jl. Lapangan RT 03 RW 02 Bekasi Telp/WA : 081297241340 - 082283989950 Email widiyanLsarifa@gmail.com</p>
+          <p className="text-xs mt-1 font-semibold" style={{ color: '#1565c0' }}>STNK : Perpanjang, BBN, Mutasi, BPKB, dll</p>
         </div>
 
-        {/* Judul Dokumen */}
-        <div className="text-center mb-8">
-          <h2 className="text-xl font-bold">INVOICE</h2>
-          <p className="text-sm text-gray-600">No. {invoice.noInvoice}</p>
+        {/* Title */}
+        <div className="text-center mb-3">
+          <h3 className="text-base font-bold border-b-2 border-black inline-block px-4">TANDA TERIMA</h3>
         </div>
 
-        {/* Info Invoice */}
-        <div className="grid grid-cols-2 gap-8 mb-8">
-          <div>
-            <h3 className="font-bold mb-3 underline">INVOICE KEPADA</h3>
-            <table className="text-sm w-full">
+        {/* Main Content - Two Columns */}
+        <div className="flex gap-4">
+          {/* Left Column - Estimasi Biaya */}
+          <div className="flex-1">
+            <table className="w-full border-collapse text-xs">
+              <thead>
+                <tr>
+                  <th colSpan={3} className="text-left font-bold pb-1">Estimasi Biaya</th>
+                </tr>
+              </thead>
               <tbody>
                 <tr>
-                  <td className="font-semibold">Nama</td>
-                  <td className="px-2">:</td>
-                  <td>{client?.namaNasabah}</td>
+                  <td className="py-0.5">BPKB</td>
+                  <td className="px-1">: Rp</td>
+                  <td className="text-right font-mono">{(invoice.bpkbActual || 0) > 0 ? (invoice.bpkbActual || 0).toLocaleString() : ''}</td>
                 </tr>
                 <tr>
-                  <td className="font-semibold">Alamat</td>
-                  <td className="px-2">:</td>
-                  <td>{client?.alamat}</td>
+                  <td className="py-0.5">PKB</td>
+                  <td className="px-1">: Rp</td>
+                  <td className="text-right font-mono">{(invoice.pkbActual || 0) > 0 ? (invoice.pkbActual || 0).toLocaleString() : ''}</td>
                 </tr>
                 <tr>
-                  <td className="font-semibold">No Rekening</td>
-                  <td className="px-2">:</td>
-                  <td>{client?.noRekening}</td>
+                  <td className="py-0.5">SWDKLLJ</td>
+                  <td className="px-1">: Rp</td>
+                  <td className="text-right font-mono">{(invoice.swdkljActual || 0) > 0 ? (invoice.swdkljActual || 0).toLocaleString() : ''}</td>
+                </tr>
+                <tr>
+                  <td className="py-0.5">Denda</td>
+                  <td className="px-1">: Rp</td>
+                  <td className="text-right font-mono">{(invoice.dendaActual || 0) > 0 ? (invoice.dendaActual || 0).toLocaleString() : ''}</td>
+                </tr>
+                <tr>
+                  <td className="py-0.5">ADM STNK</td>
+                  <td className="px-1">: Rp</td>
+                  <td className="text-right font-mono">{(invoice.admSTNKActual || 0) > 0 ? (invoice.admSTNKActual || 0).toLocaleString() : ''}</td>
+                </tr>
+                <tr>
+                  <td className="py-0.5">ADM TNKB</td>
+                  <td className="px-1">: Rp</td>
+                  <td className="text-right font-mono">{(invoice.admTNKBActual || 0) > 0 ? (invoice.admTNKBActual || 0).toLocaleString() : ''}</td>
+                </tr>
+                <tr>
+                  <td className="py-0.5">Kertas Gesek</td>
+                  <td className="px-1">: Rp</td>
+                  <td className="text-right font-mono">{(invoice.kertasGesek || 0) > 0 ? (invoice.kertasGesek || 0).toLocaleString() : ''}</td>
+                </tr>
+                <tr>
+                  <td className="py-0.5">Legalitir CF</td>
+                  <td className="px-1">: Rp</td>
+                  <td className="text-right font-mono">{(invoice.legalitirCF || 0) > 0 ? (invoice.legalitirCF || 0).toLocaleString() : ''}</td>
+                </tr>
+                <tr>
+                  <td className="py-0.5">Jasa BCC</td>
+                  <td className="px-1">: Rp</td>
+                  <td className="text-right font-mono">{(invoice.jasaBCC || 0) > 0 ? (invoice.jasaBCC || 0).toLocaleString() : ''}</td>
+                </tr>
+                <tr className="border-t border-black">
+                  <td className="py-1 font-bold">Total Biaya</td>
+                  <td className="px-1">: Rp</td>
+                  <td className="text-right font-mono font-bold">{invoice.totalInvoice.toLocaleString()}</td>
+                </tr>
+                <tr>
+                  <td className="py-0.5">Uang Muka</td>
+                  <td className="px-1">: Rp</td>
+                  <td className="text-right font-mono">{invoice.pembayaran > 0 ? invoice.pembayaran.toLocaleString() : ''}</td>
+                </tr>
+                <tr className="border-t border-black">
+                  <td className="py-1 font-bold">Sisa</td>
+                  <td className="px-1">: Rp</td>
+                  <td className="text-right font-mono font-bold">{invoice.sisa > 0 ? invoice.sisa.toLocaleString() : '0'}</td>
                 </tr>
               </tbody>
             </table>
           </div>
 
-          <div>
-            <h3 className="font-bold mb-3 underline">INFORMASI INVOICE</h3>
-            <table className="text-sm w-full">
+          {/* Right Column - Customer Info */}
+          <div className="flex-1">
+            <div className="text-xs mb-2">
+              <span className="font-bold">No: </span>
+              <span className="font-mono border-b border-black px-2">{invoice.noInvoice}</span>
+            </div>
+
+            <table className="w-full text-xs">
               <tbody>
                 <tr>
-                  <td className="font-semibold w-32">No Invoice</td>
-                  <td className="px-2">:</td>
-                  <td className="font-mono">{invoice.noInvoice}</td>
+                  <td className="py-0.5 align-top" style={{ width: '100px' }}>Telah terima dari</td>
+                  <td>: {tx.snapshotNamaNasabah}</td>
                 </tr>
                 <tr>
-                  <td className="font-semibold">Tgl Invoice</td>
-                  <td className="px-2">:</td>
-                  <td>{format(new Date(invoice.tanggalInvoice), "dd MMMM yyyy")}</td>
+                  <td className="py-0.5 align-top">No</td>
+                  <td>: {tx.noPolisi}</td>
                 </tr>
                 <tr>
-                  <td className="font-semibold">Ref. Kwitansi</td>
-                  <td className="px-2">:</td>
-                  <td className="font-mono">{tx.noKwitansi}</td>
+                  <td className="py-0.5 align-top">Alamat / Telp.</td>
+                  <td>: {client?.alamat || '-'}</td>
+                </tr>
+                <tr>
+                  <td className="py-0.5 align-top">Untuk Pengurusan</td>
+                  <td>: {tx.snapshotNamaProses}</td>
+                </tr>
+                <tr>
+                  <td className="py-0.5 align-top">Merk / Tipe Kendaraan</td>
+                  <td>: {tx.merkTahun}</td>
                 </tr>
               </tbody>
             </table>
+
+            {/* Vehicle Type Checkbox */}
+            <div className="flex gap-4 mt-2 text-xs">
+              <label className="flex items-center gap-1">
+                <span className="inline-block w-3 h-3 border border-black" style={{ backgroundColor: tx.jenisKendaraan === 'MOTOR' ? '#000' : 'transparent' }}></span>
+                MOTOR
+              </label>
+              <label className="flex items-center gap-1">
+                <span className="inline-block w-3 h-3 border border-black" style={{ backgroundColor: tx.jenisKendaraan === 'MOBIL' ? '#000' : 'transparent' }}></span>
+                MOBIL
+              </label>
+            </div>
+
+            {/* Dokumen Section */}
+            <div className="mt-3 text-xs">
+              <p className="font-bold mb-1">Dokumen</p>
+              <div className="grid grid-cols-2 gap-1">
+                <label className="flex items-center gap-1">
+                  <span className="inline-block w-3 h-3 border border-black"></span>
+                  KTP Asli / FC
+                </label>
+                <label className="flex items-center gap-1">
+                  <span className="inline-block w-3 h-3 border border-black"></span>
+                  BPKB Asli / FC
+                </label>
+                <label className="flex items-center gap-1">
+                  <span className="inline-block w-3 h-3 border border-black"></span>
+                  STNK Asli / FC
+                </label>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Data Kendaraan */}
-        <div className="mb-8">
-          <h3 className="font-bold mb-3 underline">DATA KENDARAAN</h3>
-          <table className="text-sm w-full">
-            <tbody>
-              <tr>
-                <td className="font-semibold w-32">No Polisi</td>
-                <td className="px-2">:</td>
-                <td className="font-mono font-bold">{tx.noPolisi}</td>
-                <td className="font-semibold w-32 pl-8">Jenis Kendaraan</td>
-                <td className="px-2">:</td>
-                <td>{tx.jenisKendaraan}</td>
-              </tr>
-              <tr>
-                <td className="font-semibold">Merk / Tahun</td>
-                <td className="px-2">:</td>
-                <td>{tx.merkTahun}</td>
-                <td className="font-semibold pl-8">No BPKB</td>
-                <td className="px-2">:</td>
-                <td>{tx.noBPKB}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        {/* Rincian Biaya */}
-        <div className="mb-8">
-          <h3 className="font-bold mb-3 underline">RINCIAN BIAYA</h3>
-          <table className="text-sm w-full border border-gray-400">
-            <thead>
-              <tr className="border-b border-gray-400 bg-gray-100">
-                <th className="border-r border-gray-400 p-2 text-left">URAIAN BIAYA</th>
-                <th className="p-2 text-right">JUMLAH (Rp)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {invoice.biayaJasaActual > 0 && (
-                <tr className="border-b border-gray-400">
-                  <td className="border-r border-gray-400 p-2">Biaya Jasa</td>
-                  <td className="p-2 text-right font-mono">{invoice.biayaJasaActual.toLocaleString()}</td>
-                </tr>
-              )}
-              {invoice.pajakActual > 0 && (
-                <tr className="border-b border-gray-400">
-                  <td className="border-r border-gray-400 p-2">Pajak</td>
-                  <td className="p-2 text-right font-mono">{invoice.pajakActual.toLocaleString()}</td>
-                </tr>
-              )}
-              {invoice.swdkljActual > 0 && (
-                <tr className="border-b border-gray-400">
-                  <td className="border-r border-gray-400 p-2">SWDKLJ</td>
-                  <td className="p-2 text-right font-mono">{invoice.swdkljActual.toLocaleString()}</td>
-                </tr>
-              )}
-              {invoice.tunggakanActual > 0 && (
-                <tr className="border-b border-gray-400">
-                  <td className="border-r border-gray-400 p-2">Tunggakan</td>
-                  <td className="p-2 text-right font-mono">{invoice.tunggakanActual.toLocaleString()}</td>
-                </tr>
-              )}
-              {invoice.biayaTambahanActual > 0 && (
-                <tr className="border-b border-gray-400">
-                  <td className="border-r border-gray-400 p-2">Biaya Tambahan</td>
-                  <td className="p-2 text-right font-mono">{invoice.biayaTambahanActual.toLocaleString()}</td>
-                </tr>
-              )}
-              <tr className="bg-gray-100 font-bold border-t-2 border-black">
-                <td className="border-r border-gray-400 p-2">TOTAL INVOICE</td>
-                <td className="p-2 text-right font-mono">{invoice.totalInvoice.toLocaleString()}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        {/* Rekapitulasi Pembayaran */}
-        <div className="mb-8 p-4 border border-gray-400 bg-gray-50">
-          <h3 className="font-bold mb-3">REKAPITULASI PEMBAYARAN</h3>
-          <table className="text-sm w-full">
-            <tbody>
-              <tr>
-                <td className="font-semibold">Total Invoice</td>
-                <td className="px-2">:</td>
-                <td className="text-right font-mono">Rp {invoice.totalInvoice.toLocaleString()}</td>
-              </tr>
-              <tr>
-                <td className="font-semibold text-blue-600">Pembayaran / DP</td>
-                <td className="px-2">:</td>
-                <td className="text-right font-mono text-blue-600">Rp {invoice.pembayaran.toLocaleString()}</td>
-              </tr>
-              <tr className={`font-bold text-lg ${invoice.sisa > 0 ? "text-orange-600" : "text-green-600"}`}>
-                <td className="font-semibold">{invoice.sisa > 0 ? "SISA / KURANG" : "LEBIH BAYAR"}</td>
-                <td className="px-2">:</td>
-                <td className="text-right font-mono">Rp {Math.abs(invoice.sisa).toLocaleString()}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        {/* Status Pembayaran */}
-        <div className="mb-8 p-4 border border-gray-400">
-          <p className="text-sm">
-            <span className="font-semibold">Status Pembayaran: </span>
-            <span className={`font-bold ${
-              invoice.status === "LUNAS" ? "text-green-600" :
-              invoice.status === "TERBIT" ? "text-orange-600" :
-              "text-gray-600"
-            }`}>
-              {invoice.status === "LUNAS" ? "LUNAS" :
-               invoice.status === "TERBIT" ? "BELUM LUNAS" :
-               "DIBATALKAN"}
-            </span>
-          </p>
-        </div>
-
-        {/* Tanda Tangan */}
-        <div className="grid grid-cols-3 gap-4 mt-12">
-          <div className="text-center">
-            <p className="text-sm mb-12">Dibuat Oleh</p>
-            <p className="border-t border-black pt-2 text-sm">____________________</p>
-            <p className="text-xs text-gray-600 mt-1">Admin</p>
-          </div>
+        {/* Footer */}
+        <div className="flex justify-between items-end mt-4 text-xs">
           <div></div>
           <div className="text-center">
-            <p className="text-sm mb-12">Mengetahui</p>
-            <p className="border-t border-black pt-2 text-sm">____________________</p>
-            <p className="text-xs text-gray-600 mt-1">Pimpinan</p>
+            <p>Bekasi, Tgl: {tanggalFormatted}</p>
+            <p className="mt-8">Hormat Kami</p>
+            <p className="mt-6 border-t border-black pt-1">( __________________ )</p>
           </div>
-        </div>
-
-        <div className="mt-8 pt-4 border-t border-gray-400 text-center text-xs text-gray-600">
-          <p>Dokumen ini dicetak pada {format(new Date(), "dd MMMM yyyy 'pukul' HH:mm:ss")}</p>
-          <p className="mt-2 text-xs">Silakan simpan dokumen ini untuk arsip administrasi Anda</p>
         </div>
       </div>
     </div>

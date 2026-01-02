@@ -26,11 +26,15 @@ export const bulkPaymentSchema = z.object({
 
 export const generateInvoiceSchema = z.object({
   transactionId: z.number(),
-  biayaJasaActual: z.number().optional(),
-  pajakActual: z.number().optional(),
+  bpkbActual: z.number().optional(),
+  pkbActual: z.number().optional(),
   swdkljActual: z.number().optional(),
-  tunggakanActual: z.number().optional(),
-  biayaTambahanActual: z.number().optional(),
+  dendaActual: z.number().optional(),
+  admSTNKActual: z.number().optional(),
+  admTNKBActual: z.number().optional(),
+  kertasGesek: z.number().optional(),
+  legalitirCF: z.number().optional(),
+  jasaBCC: z.number().optional(),
   pembayaranDiterima: z.number().optional(),
 });
 
