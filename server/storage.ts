@@ -103,7 +103,7 @@ export class DatabaseStorage implements IStorage {
 
   // Transactions
   async getTransactions(filter?: { status?: string; search?: string }): Promise<TransactionWithRelations[]> {
-    return await db.query.transactions.findMany({
+    const results = await db.query.transactions.findMany({
       with: {
         client: true,
         service: true,
@@ -111,10 +111,11 @@ export class DatabaseStorage implements IStorage {
       },
       orderBy: desc(transactions.createdAt),
     });
+    return results as TransactionWithRelations[];
   }
 
   async getTransaction(id: number): Promise<TransactionWithRelations | undefined> {
-    return await db.query.transactions.findFirst({
+    const result = await db.query.transactions.findFirst({
       where: eq(transactions.id, id),
       with: {
         client: true,
@@ -122,6 +123,7 @@ export class DatabaseStorage implements IStorage {
         invoice: true,
       }
     });
+    return result as TransactionWithRelations | undefined;
   }
 
   async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
@@ -212,7 +214,7 @@ export class DatabaseStorage implements IStorage {
       }
     });
     
-    return allTx.filter(tx => !tx.invoice);
+    return allTx.filter(tx => !tx.invoice) as TransactionWithRelations[];
   }
 
   // Dashboard Stats
@@ -246,15 +248,17 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTransactionsByMonth(month: number, year: number): Promise<TransactionWithRelations[]> {
-    return await db.query.transactions.findMany({
+    const results = await db.query.transactions.findMany({
       with: { client: true, service: true, invoice: true }
     });
+    return results as TransactionWithRelations[];
   }
 
   async getOperationalReport(month: number, year: number): Promise<TransactionWithRelations[]> {
-    return await db.query.transactions.findMany({
+    const results = await db.query.transactions.findMany({
       with: { client: true, service: true, invoice: true }
     });
+    return results as TransactionWithRelations[];
   }
 }
 
