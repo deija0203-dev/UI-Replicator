@@ -26,13 +26,13 @@ function Router() {
       <Route path="/" component={Dashboard} />
       <Route path="/transactions" component={TransactionsList} />
       <Route path="/transactions/new" component={CreateTransaction} />
+      <Route path="/transactions/bulk-payment" component={BulkPayment} />
       <Route path="/transactions/:id/print" component={TransactionPrint} />
       <Route path="/transactions/:id" component={TransactionDetail} />
-      <Route path="/transactions/bulk-payment" component={BulkPayment} />
       <Route path="/invoices" component={InvoicesList} />
+      <Route path="/invoices/generate" component={GenerateInvoice} />
       <Route path="/invoices/:id/print" component={InvoicePrint} />
       <Route path="/invoices/:id" component={InvoiceDetail} />
-      <Route path="/invoices/generate" component={GenerateInvoice} />
       <Route path="/master/clients" component={MasterClients} />
       <Route path="/master/services" component={MasterServices} />
       <Route path="/reports" component={Reports} />
