@@ -30,6 +30,7 @@ function Router() {
       <Route path="/transactions/:id/print" component={TransactionPrint} />
       <Route path="/transactions/:id" component={TransactionDetail} />
       <Route path="/invoices" component={InvoicesList} />
+      <Route path="/invoices/generate/:id" component={GenerateInvoice} />
       <Route path="/invoices/generate" component={GenerateInvoice} />
       <Route path="/invoices/:id/print" component={InvoicePrint} />
       <Route path="/invoices/:id" component={InvoiceDetail} />
