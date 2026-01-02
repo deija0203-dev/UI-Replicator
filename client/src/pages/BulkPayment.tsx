@@ -11,8 +11,9 @@ import { Loader2 } from "lucide-react";
 import { format } from "date-fns";
 
 export default function BulkPayment() {
-  // Only fetch transactions that are PUBLISHED (DITERBITKAN) and not yet PAID
-  const { data: transactions, isLoading } = useTransactions({ status: "DITERBITKAN" });
+  // Fetch transactions that are either DRAFT or DITERBITKAN and not yet PAID
+  const { data: transactions, isLoading } = useTransactions();
+  const filteredTransactions = transactions?.filter((t: any) => t.status === "DITERBITKAN" || t.status === "DRAFT") || [];
   const bulkPaymentMutation = useBulkPayment();
   const { toast } = useToast();
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -21,10 +22,10 @@ export default function BulkPayment() {
   const [showPaymentForm, setShowPaymentForm] = useState(false);
 
   const toggleSelectAll = () => {
-    if (selectedIds.length === transactions?.length) {
+    if (selectedIds.length === filteredTransactions.length) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(transactions?.map((t: any) => t.id) || []);
+      setSelectedIds(filteredTransactions.map((t: any) => t.id));
     }
   };
 
@@ -38,7 +39,7 @@ export default function BulkPayment() {
 
   const handleBulkAction = async (action: "mark_paid" | "unmark_paid") => {
     try {
-      const selectedTransactions = transactions?.filter((t: any) => selectedIds.includes(t.id)) || [];
+      const selectedTransactions = filteredTransactions.filter((t: any) => selectedIds.includes(t.id));
       const totalDp = selectedTransactions.reduce((sum: number, t: any) => sum + (t.totalAkhir || 0), 0);
       
       await bulkPaymentMutation.mutateAsync({ 
@@ -111,7 +112,7 @@ export default function BulkPayment() {
               <Input 
                 type="text" 
                 disabled
-                value={`Rp ${transactions?.filter((t: any) => selectedIds.includes(t.id)).reduce((sum: number, t: any) => sum + (t.totalAkhir || 0), 0).toLocaleString()}`}
+                value={`Rp ${filteredTransactions.filter((t: any) => selectedIds.includes(t.id)).reduce((sum: number, t: any) => sum + (t.totalAkhir || 0), 0).toLocaleString()}`}
               />
             </div>
           </div>
@@ -144,7 +145,7 @@ export default function BulkPayment() {
               <tr className="border-b transition-colors">
                 <th className="h-12 px-4 w-[50px] align-middle">
                   <Checkbox 
-                    checked={transactions?.length > 0 && selectedIds.length === transactions?.length}
+                    checked={filteredTransactions.length > 0 && selectedIds.length === filteredTransactions.length}
                     onCheckedChange={toggleSelectAll}
                   />
                 </th>
@@ -156,14 +157,14 @@ export default function BulkPayment() {
               </tr>
             </thead>
             <tbody className="[&_tr:last-child]:border-0">
-              {transactions?.length === 0 ? (
+              {filteredTransactions.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="p-8 text-center text-muted-foreground">
-                    Tidak ada transaksi yang perlu dibayar (Status: Diterbitkan)
+                    Tidak ada transaksi yang perlu dibayar (Status: Draft atau Diterbitkan)
                   </td>
                 </tr>
               ) : (
-                transactions?.map((trx: any) => (
+                filteredTransactions.map((trx: any) => (
                   <tr key={trx.id} className="border-b transition-colors hover:bg-muted/50">
                     <td className="p-4">
                       <Checkbox 

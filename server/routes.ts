@@ -109,7 +109,7 @@ export async function registerRoutes(
         });
       } else {
         // Unmark paid
-        await storage.updateTransaction(ids[0], { status: "DITERBITKAN" });
+        await storage.bulkUpdateStatus(ids, "DITERBITKAN");
       }
       
       res.json({ message: "Success", count: ids.length });

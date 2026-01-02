@@ -30,6 +30,7 @@ export interface IStorage {
   updateTransaction(id: number, transaction: Partial<InsertTransaction>): Promise<Transaction>;
   deleteTransaction(id: number): Promise<void>;
   bulkUpdatePayment(ids: number[], data: { tanggalDibayar?: Date; metode?: string; dpAmount?: number }): Promise<void>;
+  bulkUpdateStatus(ids: number[], status: string): Promise<void>;
 
   // Invoices
   getInvoices(): Promise<Invoice[]>;
@@ -149,6 +150,15 @@ export class DatabaseStorage implements IStorage {
         tanggalDibayar: data.tanggalDibayar,
         metode: data.metode as any,
         dpAmount: data.dpAmount,
+        updatedAt: new Date(),
+      })
+      .where(inArray(transactions.id, ids));
+  }
+
+  async bulkUpdateStatus(ids: number[], status: any): Promise<void> {
+    await db.update(transactions)
+      .set({ 
+        status,
         updatedAt: new Date(),
       })
       .where(inArray(transactions.id, ids));
