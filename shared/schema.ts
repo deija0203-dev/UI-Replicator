@@ -120,6 +120,11 @@ export const invoices = pgTable("invoices", {
   dokumenBPKB: text("dokumen_bpkb"), // "ASLI" or "FC"
   dokumenSTNK: text("dokumen_stnk"), // "ASLI" or "FC"
   
+  // Settlement tracking
+  selisihSelesai: boolean("selisih_selesai").default(false),
+  tanggalSelisaiSelesai: timestamp("tanggal_selisih_selesai"),
+  keteranganSelisih: text("keterangan_selisih"),
+  
   // Legacy fields for backward compatibility
   biayaJasaActual: integer("biaya_jasa_actual").default(0),
   pajakActual: integer("pajak_actual").default(0),

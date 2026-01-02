@@ -203,6 +203,11 @@ export class DatabaseStorage implements IStorage {
     return invoice;
   }
 
+  async updateInvoice(id: number, data: Partial<InsertInvoice>): Promise<Invoice> {
+    const [updated] = await db.update(invoices).set({ ...data, updatedAt: new Date() }).where(eq(invoices.id, id)).returning();
+    return updated;
+  }
+
   async getEligibleTransactionsForInvoice(): Promise<TransactionWithRelations[]> {
     // Get transactions with DITERBITKAN or DIBAYAR status that don't have an invoice
     const allTx = await db.query.transactions.findMany({

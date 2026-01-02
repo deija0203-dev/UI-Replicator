@@ -69,3 +69,22 @@ export function useGenerateInvoice() {
     },
   });
 }
+
+export function useSettleInvoice() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: { id: number; keterangan?: string }) => {
+      const res = await fetch(`/api/invoices/${data.id}/settle`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keterangan: data.keterangan }),
+      });
+      if (!res.ok) throw new Error("Failed to settle invoice");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.invoices.list.path] });
+      queryClient.invalidateQueries({ queryKey: [api.dashboard.summary.path] });
+    },
+  });
+}

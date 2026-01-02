@@ -215,6 +215,31 @@ export async function registerRoutes(
     }
   });
 
+  // Mark invoice settlement (selisih selesai)
+  app.post("/api/invoices/:id/settle", async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+      
+      const invoice = await storage.getInvoice(id);
+      if (!invoice) return res.status(404).json({ message: "Invoice not found" });
+      
+      const { keterangan } = req.body || {};
+      
+      const updated = await storage.updateInvoice(id, {
+        selisihSelesai: true,
+        tanggalSelisaiSelesai: new Date(),
+        keteranganSelisih: keterangan || ((invoice.sisa || 0) > 0 ? "Kurang bayar sudah ditambahkan" : "Lebih bayar sudah dikembalikan"),
+        status: "LUNAS",
+      });
+      
+      res.json(updated);
+    } catch (e) {
+      console.error(e);
+      res.status(400).json({ message: "Failed to update" });
+    }
+  });
+
   // Dashboard & Reports
   app.get(api.dashboard.summary.path, async (req, res) => {
     const stats = await storage.getDashboardStats();

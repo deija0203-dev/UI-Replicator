@@ -1,24 +1,66 @@
 import { Layout } from "@/components/layout/Layout";
-import { useInvoices } from "@/hooks/use-invoices";
+import { useInvoices, useSettleInvoice } from "@/hooks/use-invoices";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Link } from "wouter";
 import { format } from "date-fns";
-import { FileText, Plus, Eye, MoreHorizontal } from "lucide-react";
+import { Plus, Eye, MoreHorizontal, CheckCircle, Printer } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
 export default function InvoicesList() {
   const { data: invoices, isLoading } = useInvoices();
+  const settleMutation = useSettleInvoice();
+  const { toast } = useToast();
+
+  const handleSettle = async (inv: any) => {
+    const sisa = inv.sisa || 0;
+    const action = sisa > 0 ? "menambahkan kekurangan" : "mengembalikan kelebihan";
+    
+    if (confirm(`Konfirmasi ${action} sebesar Rp ${Math.abs(sisa).toLocaleString()}?`)) {
+      try {
+        await settleMutation.mutateAsync({ id: inv.id });
+        toast({
+          title: "Berhasil",
+          description: `Selisih sudah diselesaikan.`,
+        });
+      } catch (error) {
+        toast({
+          title: "Error",
+          description: "Gagal memperbarui status.",
+          variant: "destructive",
+        });
+      }
+    }
+  };
+
+  const getSelisihBadge = (inv: any) => {
+    const sisa = inv.sisa || 0;
+    
+    if (inv.selisihSelesai) {
+      return <Badge variant="default" className="bg-green-600">Selesai</Badge>;
+    }
+    
+    if (sisa === 0) {
+      return <Badge variant="default" className="bg-green-600">Lunas</Badge>;
+    } else if (sisa > 0) {
+      return <Badge variant="destructive">Kurang Rp {sisa.toLocaleString()}</Badge>;
+    } else {
+      return <Badge variant="secondary" className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">Lebih Rp {Math.abs(sisa).toLocaleString()}</Badge>;
+    }
+  };
 
   return (
     <Layout>
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex justify-between items-center mb-6 gap-2">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Invoice</h1>
           <p className="text-muted-foreground mt-1">Kelola tagihan nasabah.</p>
@@ -43,29 +85,33 @@ export default function InvoicesList() {
                 <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Nasabah</th>
                 <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Status</th>
                 <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">Total</th>
+                <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">Uang Muka</th>
+                <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Selisih</th>
                 <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="[&_tr:last-child]:border-0">
               {invoices?.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-8 text-center text-muted-foreground">
+                  <td colSpan={9} className="p-8 text-center text-muted-foreground">
                     Belum ada invoice diterbitkan
                   </td>
                 </tr>
               ) : (
                 invoices?.map((inv: any) => (
-                  <tr key={inv.id} className="border-b transition-colors hover:bg-muted/50">
+                  <tr key={inv.id} className="border-b transition-colors hover:bg-muted/50" data-testid={`row-invoice-${inv.id}`}>
                     <td className="p-4 font-mono font-medium">{inv.noInvoice}</td>
                     <td className="p-4">{format(new Date(inv.tanggalInvoice), "dd/MM/yyyy")}</td>
                     <td className="p-4 text-muted-foreground">{inv.transaction?.noKwitansi}</td>
                     <td className="p-4 font-medium">{inv.transaction?.snapshotNamaNasabah}</td>
                     <td className="p-4"><StatusBadge status={inv.status} /></td>
                     <td className="p-4 text-right font-medium text-primary">Rp {inv.totalInvoice.toLocaleString()}</td>
+                    <td className="p-4 text-right font-mono">Rp {(inv.pembayaran || 0).toLocaleString()}</td>
+                    <td className="p-4">{getSelisihBadge(inv)}</td>
                     <td className="p-4 text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="h-8 w-8 p-0">
+                          <Button variant="ghost" className="h-8 w-8 p-0" data-testid={`button-actions-${inv.id}`}>
                             <span className="sr-only">Open menu</span>
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
@@ -77,6 +123,24 @@ export default function InvoicesList() {
                               <Eye className="mr-2 h-4 w-4" /> Detail
                             </Link>
                           </DropdownMenuItem>
+                          <DropdownMenuItem asChild>
+                            <Link href={`/invoices/${inv.id}/print`} className="cursor-pointer">
+                              <Printer className="mr-2 h-4 w-4" /> Cetak
+                            </Link>
+                          </DropdownMenuItem>
+                          {!inv.selisihSelesai && (inv.sisa || 0) !== 0 && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem 
+                                onClick={() => handleSettle(inv)}
+                                className="cursor-pointer"
+                                data-testid={`button-settle-${inv.id}`}
+                              >
+                                <CheckCircle className="mr-2 h-4 w-4" />
+                                {(inv.sisa || 0) > 0 ? "Tandai Sudah Ditambahkan" : "Tandai Sudah Dikembalikan"}
+                              </DropdownMenuItem>
+                            </>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </td>
