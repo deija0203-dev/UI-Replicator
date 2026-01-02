@@ -71,7 +71,9 @@ export async function registerRoutes(
   });
 
   app.get(api.transactions.get.path, async (req, res) => {
-    const transaction = await storage.getTransaction(Number(req.params.id));
+    const id = Number(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+    const transaction = await storage.getTransaction(id);
     if (!transaction) return res.status(404).json({ message: "Not found" });
     res.json(transaction);
   });
@@ -79,7 +81,17 @@ export async function registerRoutes(
   app.post(api.transactions.create.path, async (req, res) => {
     try {
       const input = api.transactions.create.input.parse(req.body);
-      const transaction = await storage.createTransaction(input);
+      // Sanitize any NaN values to 0
+      const sanitized = { ...input };
+      const numFields = ['bbnkb', 'pkbPokok', 'pkbDenda', 'swdklljPokok', 'swdklljDenda', 
+        'admSTNK', 'admTNKB', 'pnbpNopolPilihan', 'pajakTerlambatTahun', 'pajakTerlambatNominal',
+        'biayaProses', 'biayaJasa', 'biayaLainnya', 'totalEstimasi', 'pembulatan', 'totalAkhir', 'dpAmount'] as const;
+      for (const field of numFields) {
+        if (sanitized[field] === undefined || Number.isNaN(sanitized[field])) {
+          (sanitized as any)[field] = 0;
+        }
+      }
+      const transaction = await storage.createTransaction(sanitized);
       res.status(201).json(transaction);
     } catch (e) {
       console.error(e);
@@ -88,8 +100,18 @@ export async function registerRoutes(
   });
 
   app.put(api.transactions.update.path, async (req, res) => {
-     const transaction = await storage.updateTransaction(Number(req.params.id), req.body);
-     res.json(transaction);
+    // Sanitize any NaN values to 0
+    const sanitized = { ...req.body };
+    const numFields = ['bbnkb', 'pkbPokok', 'pkbDenda', 'swdklljPokok', 'swdklljDenda', 
+      'admSTNK', 'admTNKB', 'pnbpNopolPilihan', 'pajakTerlambatTahun', 'pajakTerlambatNominal',
+      'biayaProses', 'biayaJasa', 'biayaLainnya', 'totalEstimasi', 'pembulatan', 'totalAkhir', 'dpAmount'];
+    for (const field of numFields) {
+      if (sanitized[field] !== undefined && Number.isNaN(Number(sanitized[field]))) {
+        sanitized[field] = 0;
+      }
+    }
+    const transaction = await storage.updateTransaction(Number(req.params.id), sanitized);
+    res.json(transaction);
   });
   
   app.delete(api.transactions.delete.path, async (req, res) => {

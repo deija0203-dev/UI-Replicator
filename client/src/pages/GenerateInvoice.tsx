@@ -141,17 +141,21 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
     }
   }, [selectedTx, form]);
 
+  const parseNum = (val: any) => {
+    const n = Number(val);
+    return isNaN(n) ? 0 : n;
+  };
   const totalCost =
-    (form.watch("bpkbActual") || 0) +
-    (form.watch("pkbActual") || 0) +
-    (form.watch("swdkljActual") || 0) +
-    (form.watch("dendaActual") || 0) +
-    (form.watch("admSTNKActual") || 0) +
-    (form.watch("admTNKBActual") || 0) +
-    (form.watch("kertasGesek") || 0) +
-    (form.watch("legalitirCF") || 0) +
-    (form.watch("jasaBCC") || 0);
-  const pembayaranDiterima = form.watch("pembayaranDiterima") || 0;
+    parseNum(form.watch("bpkbActual")) +
+    parseNum(form.watch("pkbActual")) +
+    parseNum(form.watch("swdkljActual")) +
+    parseNum(form.watch("dendaActual")) +
+    parseNum(form.watch("admSTNKActual")) +
+    parseNum(form.watch("admTNKBActual")) +
+    parseNum(form.watch("kertasGesek")) +
+    parseNum(form.watch("legalitirCF")) +
+    parseNum(form.watch("jasaBCC"));
+  const pembayaranDiterima = parseNum(form.watch("pembayaranDiterima"));
   const sisa = totalCost - pembayaranDiterima;
 
   async function onSubmit(values: GenerateInvoiceForm) {
@@ -517,39 +521,39 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">BPKB:</span>
-              <span className="font-mono">Rp {(form.watch("bpkbActual") || 0).toLocaleString()}</span>
+              <span className="font-mono">Rp {parseNum(form.watch("bpkbActual")).toLocaleString()}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">PKB:</span>
-              <span className="font-mono">Rp {(form.watch("pkbActual") || 0).toLocaleString()}</span>
+              <span className="font-mono">Rp {parseNum(form.watch("pkbActual")).toLocaleString()}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">SWDKLLJ:</span>
-              <span className="font-mono">Rp {(form.watch("swdkljActual") || 0).toLocaleString()}</span>
+              <span className="font-mono">Rp {parseNum(form.watch("swdkljActual")).toLocaleString()}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Denda:</span>
-              <span className="font-mono">Rp {(form.watch("dendaActual") || 0).toLocaleString()}</span>
+              <span className="font-mono">Rp {parseNum(form.watch("dendaActual")).toLocaleString()}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">ADM STNK:</span>
-              <span className="font-mono">Rp {(form.watch("admSTNKActual") || 0).toLocaleString()}</span>
+              <span className="font-mono">Rp {parseNum(form.watch("admSTNKActual")).toLocaleString()}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">ADM TNKB:</span>
-              <span className="font-mono">Rp {(form.watch("admTNKBActual") || 0).toLocaleString()}</span>
+              <span className="font-mono">Rp {parseNum(form.watch("admTNKBActual")).toLocaleString()}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Kertas Gesek:</span>
-              <span className="font-mono">Rp {(form.watch("kertasGesek") || 0).toLocaleString()}</span>
+              <span className="font-mono">Rp {parseNum(form.watch("kertasGesek")).toLocaleString()}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Legalitir CF:</span>
-              <span className="font-mono">Rp {(form.watch("legalitirCF") || 0).toLocaleString()}</span>
+              <span className="font-mono">Rp {parseNum(form.watch("legalitirCF")).toLocaleString()}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Jasa BCC:</span>
-              <span className="font-mono">Rp {(form.watch("jasaBCC") || 0).toLocaleString()}</span>
+              <span className="font-mono">Rp {parseNum(form.watch("jasaBCC")).toLocaleString()}</span>
             </div>
             <hr className="my-2" />
             <div className="flex justify-between font-semibold">

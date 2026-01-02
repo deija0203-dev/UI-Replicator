@@ -11,15 +11,16 @@ import { formatJenisKwitansi } from "@/lib/utils-transaction";
 export default function TransactionDetail() {
   const [, setLocation] = useLocation();
   const [match, params] = useRoute("/transactions/:id");
-  if (!match) {
+  const id = match ? Number(params.id) : 0;
+  const { data: transaction, isLoading } = useTransaction(id);
+  
+  if (!match || isNaN(id) || id === 0) {
     return (
       <Layout>
         <div className="p-8 text-center text-muted-foreground">Transaksi tidak ditemukan</div>
       </Layout>
     );
   }
-  const id = Number(params.id);
-  const { data: transaction, isLoading } = useTransaction(id);
 
   const handlePrint = () => {
     setLocation(`/transactions/${id}/print`);
