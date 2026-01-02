@@ -6,7 +6,7 @@ import {
   type Client, type Service, type Transaction, type Invoice,
   type TransactionWithRelations
 } from "@shared/schema";
-import { eq, desc, sql, and, gte, lte, inArray } from "drizzle-orm";
+import { eq, desc, sql, and, gte, lte, inArray, or } from "drizzle-orm";
 
 export interface IStorage {
   // Clients
@@ -204,9 +204,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getEligibleTransactionsForInvoice(): Promise<TransactionWithRelations[]> {
-    // Get transactions with DIBAYAR status that don't have an invoice
+    // Get transactions with DITERBITKAN or DIBAYAR status that don't have an invoice
     const allTx = await db.query.transactions.findMany({
-      where: eq(transactions.status, "DIBAYAR"),
+      where: or(
+        eq(transactions.status, "DITERBITKAN"),
+        eq(transactions.status, "DIBAYAR")
+      ),
       with: {
         client: true,
         service: true,
