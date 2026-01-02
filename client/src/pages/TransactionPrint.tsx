@@ -62,7 +62,7 @@ export default function TransactionPrint() {
             </tr>
             <tr>
               <td className="py-1">Proses</td>
-              <td>: {transaction.snapshotNamaProses}</td>
+              <td>: {transaction.service?.namaProses || "-"}</td>
             </tr>
             <tr>
               <td className="py-1">Nasabah</td>

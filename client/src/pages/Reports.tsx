@@ -260,7 +260,7 @@ export default function Reports() {
                           <td className="border p-2">{txDate.getMonth() + 1}</td>
                           <td className="border p-2 font-mono">{tx.noKwitansi}</td>
                           <td className="border p-2">{format(txDate, "dd/MM/yyyy")}</td>
-                          <td className="border p-2">{formatJenisKwitansi(tx.jenisKwitansi)}</td>
+                          <td className="border p-2">{tx.jenisKendaraan || "-"}</td>
                           <td className="border p-2">{tx.noPolisi}</td>
                           <td className="border p-2">{tx.client?.namaSTNK || "-"}</td>
                           <td className="border p-2">{tx.snapshotNamaNasabah}</td>

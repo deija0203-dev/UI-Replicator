@@ -89,7 +89,7 @@ export default function TransactionDetail() {
                 </div>
                 <div>
                   <p className="text-muted-foreground">Nama Proses</p>
-                  <p className="font-semibold">{transaction.snapshotNamaProses}</p>
+                  <p className="font-semibold">{transaction.service?.namaProses || "-"}</p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Tanggal Kwitansi</p>
