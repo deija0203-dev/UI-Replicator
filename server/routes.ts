@@ -146,7 +146,7 @@ export async function registerRoutes(
   app.post(api.invoices.generate.path, async (req, res) => {
     try {
       const data = generateInvoiceSchema.parse(req.body);
-      const { transactionId, bpkbActual, pkbActual, swdkljActual, dendaActual, admSTNKActual, admTNKBActual, kertasGesek, legalitirCF, jasaBCC, pembayaranDiterima } = data;
+      const { transactionId, bpkbActual, pkbActual, swdkljActual, dendaActual, admSTNKActual, admTNKBActual, kertasGesek, legalitirCF, jasaBCC, pembayaranDiterima, dokumenKTP, dokumenBPKB, dokumenSTNK } = data;
       
       // Check if exists
       const existing = await storage.getInvoiceByTransactionId(transactionId);
@@ -181,6 +181,9 @@ export async function registerRoutes(
         kertasGesek: kertasGesek || 0,
         legalitirCF: legalitirCF || 0,
         jasaBCC: jasaBCC || 0,
+        dokumenKTP,
+        dokumenBPKB,
+        dokumenSTNK,
       });
       
       res.status(201).json(invoice);

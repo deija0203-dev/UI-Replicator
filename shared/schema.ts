@@ -115,6 +115,11 @@ export const invoices = pgTable("invoices", {
   legalitirCF: integer("legalitir_cf").default(0),
   jasaBCC: integer("jasa_bcc").default(0),
   
+  // Document options
+  dokumenKTP: text("dokumen_ktp"), // "ASLI" or "FC"
+  dokumenBPKB: text("dokumen_bpkb"), // "ASLI" or "FC"
+  dokumenSTNK: text("dokumen_stnk"), // "ASLI" or "FC"
+  
   // Legacy fields for backward compatibility
   biayaJasaActual: integer("biaya_jasa_actual").default(0),
   pajakActual: integer("pajak_actual").default(0),

@@ -36,6 +36,9 @@ export const generateInvoiceSchema = z.object({
   legalitirCF: z.number().optional(),
   jasaBCC: z.number().optional(),
   pembayaranDiterima: z.number().optional(),
+  dokumenKTP: z.enum(["ASLI", "FC"]).optional(),
+  dokumenBPKB: z.enum(["ASLI", "FC"]).optional(),
+  dokumenSTNK: z.enum(["ASLI", "FC"]).optional(),
 });
 
 export const api = {

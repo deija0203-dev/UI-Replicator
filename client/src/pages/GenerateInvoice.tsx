@@ -4,6 +4,7 @@ import { useLocation, useParams } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useForm } from "react-hook-form";
@@ -15,16 +16,19 @@ import { format } from "date-fns";
 import { useEffect } from "react";
 
 const generateInvoiceFormSchema = z.object({
-  bpkbActual: z.coerce.number().min(0).optional().default(0),
-  pkbActual: z.coerce.number().min(0).optional().default(0),
-  swdkljActual: z.coerce.number().min(0).optional().default(0),
-  dendaActual: z.coerce.number().min(0).optional().default(0),
-  admSTNKActual: z.coerce.number().min(0).optional().default(0),
-  admTNKBActual: z.coerce.number().min(0).optional().default(0),
-  kertasGesek: z.coerce.number().min(0).optional().default(0),
-  legalitirCF: z.coerce.number().min(0).optional().default(0),
-  jasaBCC: z.coerce.number().min(0).optional().default(0),
-  pembayaranDiterima: z.coerce.number().min(0).optional().default(0),
+  bpkbActual: z.coerce.number().min(0).optional(),
+  pkbActual: z.coerce.number().min(0).optional(),
+  swdkljActual: z.coerce.number().min(0).optional(),
+  dendaActual: z.coerce.number().min(0).optional(),
+  admSTNKActual: z.coerce.number().min(0).optional(),
+  admTNKBActual: z.coerce.number().min(0).optional(),
+  kertasGesek: z.coerce.number().min(0).optional(),
+  legalitirCF: z.coerce.number().min(0).optional(),
+  jasaBCC: z.coerce.number().min(0).optional(),
+  pembayaranDiterima: z.coerce.number().min(0).optional(),
+  dokumenKTP: z.enum(["ASLI", "FC"]).optional(),
+  dokumenBPKB: z.enum(["ASLI", "FC"]).optional(),
+  dokumenSTNK: z.enum(["ASLI", "FC"]).optional(),
 });
 
 type GenerateInvoiceForm = z.infer<typeof generateInvoiceFormSchema>;
@@ -114,33 +118,25 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
 
   const form = useForm<GenerateInvoiceForm>({
     resolver: zodResolver(generateInvoiceFormSchema),
-    defaultValues: {
-      bpkbActual: 0,
-      pkbActual: 0,
-      swdkljActual: 0,
-      dendaActual: 0,
-      admSTNKActual: 0,
-      admTNKBActual: 0,
-      kertasGesek: 0,
-      legalitirCF: 0,
-      jasaBCC: 0,
-      pembayaranDiterima: 0,
-    },
+    defaultValues: {},
   });
 
   useEffect(() => {
     if (selectedTx) {
       form.reset({
-        bpkbActual: selectedTx.bbnkb || 0,
-        pkbActual: (selectedTx.pkbPokok || 0),
-        swdkljActual: (selectedTx.swdklljPokok || 0),
-        dendaActual: (selectedTx.pkbDenda || 0) + (selectedTx.swdklljDenda || 0),
-        admSTNKActual: selectedTx.admSTNK || 0,
-        admTNKBActual: selectedTx.admTNKB || 0,
-        kertasGesek: 0,
-        legalitirCF: 0,
-        jasaBCC: selectedTx.biayaJasa || 0,
-        pembayaranDiterima: 0,
+        bpkbActual: selectedTx.bbnkb || undefined,
+        pkbActual: selectedTx.pkbPokok || undefined,
+        swdkljActual: selectedTx.swdklljPokok || undefined,
+        dendaActual: (selectedTx.pkbDenda || 0) + (selectedTx.swdklljDenda || 0) || undefined,
+        admSTNKActual: selectedTx.admSTNK || undefined,
+        admTNKBActual: selectedTx.admTNKB || undefined,
+        kertasGesek: undefined,
+        legalitirCF: undefined,
+        jasaBCC: selectedTx.biayaJasa || undefined,
+        pembayaranDiterima: undefined,
+        dokumenKTP: undefined,
+        dokumenBPKB: undefined,
+        dokumenSTNK: undefined,
       });
     }
   }, [selectedTx, form]);
@@ -172,6 +168,9 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
         legalitirCF: values.legalitirCF,
         jasaBCC: values.jasaBCC,
         pembayaranDiterima: values.pembayaranDiterima,
+        dokumenKTP: values.dokumenKTP,
+        dokumenBPKB: values.dokumenBPKB,
+        dokumenSTNK: values.dokumenSTNK,
       });
       toast({
         title: "Success",
@@ -263,7 +262,7 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
                 </div>
 
                 <div className="border-t pt-6">
-                  <h3 className="font-semibold mb-4">Estimasi Biaya (dari data transaksi)</h3>
+                  <h3 className="font-semibold mb-4">Estimasi Biaya</h3>
                   <div className="grid grid-cols-3 gap-4">
                     <FormField
                       control={form.control}
@@ -272,7 +271,7 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
                         <FormItem>
                           <FormLabel>BPKB</FormLabel>
                           <FormControl>
-                            <Input type="number" placeholder="0" {...field} data-testid="input-bpkb" />
+                            <Input type="number" placeholder="Masukkan nominal" {...field} data-testid="input-bpkb" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -285,7 +284,7 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
                         <FormItem>
                           <FormLabel>PKB</FormLabel>
                           <FormControl>
-                            <Input type="number" placeholder="0" {...field} data-testid="input-pkb" />
+                            <Input type="number" placeholder="Masukkan nominal" {...field} data-testid="input-pkb" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -298,7 +297,7 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
                         <FormItem>
                           <FormLabel>SWDKLLJ</FormLabel>
                           <FormControl>
-                            <Input type="number" placeholder="0" {...field} data-testid="input-swdkllj" />
+                            <Input type="number" placeholder="Masukkan nominal" {...field} data-testid="input-swdkllj" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -311,7 +310,7 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
                         <FormItem>
                           <FormLabel>Denda</FormLabel>
                           <FormControl>
-                            <Input type="number" placeholder="0" {...field} data-testid="input-denda" />
+                            <Input type="number" placeholder="Masukkan nominal" {...field} data-testid="input-denda" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -324,7 +323,7 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
                         <FormItem>
                           <FormLabel>ADM STNK</FormLabel>
                           <FormControl>
-                            <Input type="number" placeholder="0" {...field} data-testid="input-adm-stnk" />
+                            <Input type="number" placeholder="Masukkan nominal" {...field} data-testid="input-adm-stnk" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -337,18 +336,12 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
                         <FormItem>
                           <FormLabel>ADM TNKB</FormLabel>
                           <FormControl>
-                            <Input type="number" placeholder="0" {...field} data-testid="input-adm-tnkb" />
+                            <Input type="number" placeholder="Masukkan nominal" {...field} data-testid="input-adm-tnkb" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
-                  </div>
-                </div>
-
-                <div className="border-t pt-6">
-                  <h3 className="font-semibold mb-4">Biaya Tambahan (input baru)</h3>
-                  <div className="grid grid-cols-3 gap-4">
                     <FormField
                       control={form.control}
                       name="kertasGesek"
@@ -356,7 +349,7 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
                         <FormItem>
                           <FormLabel>Kertas Gesek</FormLabel>
                           <FormControl>
-                            <Input type="number" placeholder="0" {...field} data-testid="input-kertas-gesek" />
+                            <Input type="number" placeholder="Masukkan nominal" {...field} data-testid="input-kertas-gesek" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -369,7 +362,7 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
                         <FormItem>
                           <FormLabel>Legalitir CF</FormLabel>
                           <FormControl>
-                            <Input type="number" placeholder="0" {...field} data-testid="input-legalitir" />
+                            <Input type="number" placeholder="Masukkan nominal" {...field} data-testid="input-legalitir" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -382,7 +375,91 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
                         <FormItem>
                           <FormLabel>Jasa BCC</FormLabel>
                           <FormControl>
-                            <Input type="number" placeholder="0" {...field} data-testid="input-jasa-bcc" />
+                            <Input type="number" placeholder="Masukkan nominal" {...field} data-testid="input-jasa-bcc" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+
+                <div className="border-t pt-6">
+                  <h3 className="font-semibold mb-4">Dokumen</h3>
+                  <div className="grid grid-cols-3 gap-6">
+                    <FormField
+                      control={form.control}
+                      name="dokumenKTP"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>KTP</FormLabel>
+                          <FormControl>
+                            <RadioGroup
+                              onValueChange={field.onChange}
+                              value={field.value}
+                              className="flex gap-4"
+                            >
+                              <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="ASLI" id="ktp-asli" data-testid="radio-ktp-asli" />
+                                <label htmlFor="ktp-asli" className="text-sm">Asli</label>
+                              </div>
+                              <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="FC" id="ktp-fc" data-testid="radio-ktp-fc" />
+                                <label htmlFor="ktp-fc" className="text-sm">FC</label>
+                              </div>
+                            </RadioGroup>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="dokumenBPKB"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>BPKB</FormLabel>
+                          <FormControl>
+                            <RadioGroup
+                              onValueChange={field.onChange}
+                              value={field.value}
+                              className="flex gap-4"
+                            >
+                              <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="ASLI" id="bpkb-asli" data-testid="radio-bpkb-asli" />
+                                <label htmlFor="bpkb-asli" className="text-sm">Asli</label>
+                              </div>
+                              <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="FC" id="bpkb-fc" data-testid="radio-bpkb-fc" />
+                                <label htmlFor="bpkb-fc" className="text-sm">FC</label>
+                              </div>
+                            </RadioGroup>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="dokumenSTNK"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>STNK</FormLabel>
+                          <FormControl>
+                            <RadioGroup
+                              onValueChange={field.onChange}
+                              value={field.value}
+                              className="flex gap-4"
+                            >
+                              <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="ASLI" id="stnk-asli" data-testid="radio-stnk-asli" />
+                                <label htmlFor="stnk-asli" className="text-sm">Asli</label>
+                              </div>
+                              <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="FC" id="stnk-fc" data-testid="radio-stnk-fc" />
+                                <label htmlFor="stnk-fc" className="text-sm">FC</label>
+                              </div>
+                            </RadioGroup>
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -486,6 +563,10 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
             <div className={`flex justify-between font-semibold ${sisa > 0 ? "text-orange-600" : "text-green-600"}`}>
               <span>Sisa:</span>
               <span className="font-mono">Rp {Math.abs(sisa).toLocaleString()}</span>
+            </div>
+            <hr className="my-2" />
+            <div className="text-xs text-muted-foreground">
+              <p>Dokumen: KTP {form.watch("dokumenKTP") || "-"}, BPKB {form.watch("dokumenBPKB") || "-"}, STNK {form.watch("dokumenSTNK") || "-"}</p>
             </div>
           </div>
         </div>

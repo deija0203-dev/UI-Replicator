@@ -19,14 +19,6 @@ export default function TransactionPrint() {
     return <div className="p-8 text-center">Loading...</div>;
   }
 
-  const getDayName = (date: Date) => {
-    const days = ["MINGGU", "SENIN", "SELASA", "RABU", "KAMIS", "JUMAT", "SABTU"];
-    return days[date.getDay()];
-  };
-
-  const tanggal = new Date(transaction.tanggalKwitansi);
-  const hariTanggal = `${getDayName(tanggal)}, ${format(tanggal, "dd MMMM yyyy", { locale: localeId }).toUpperCase()}`;
-
   const jumlahPajak = 
     (transaction.bbnkb || 0) +
     (transaction.pkbPokok || 0) +
@@ -38,193 +30,149 @@ export default function TransactionPrint() {
     (transaction.pnbpNopolPilihan || 0) +
     (transaction.pajakTerlambatNominal || 0);
 
-  const totalEstimasi = transaction.totalEstimasi || 0;
-  const pembulatanEstimasi = transaction.totalAkhir || 0;
-
   return (
-    <div className="min-h-screen bg-white p-4" style={{ fontFamily: 'Arial, sans-serif', fontSize: '12px' }}>
+    <div className="min-h-screen bg-white p-8" style={{ fontFamily: 'Arial, sans-serif', fontSize: '12px' }}>
       <style>{`
         @media print {
           body { margin: 0; padding: 0; }
-          .print-container { margin: 0; padding: 10px; }
         }
-        @page { margin: 10mm; }
+        @page { margin: 15mm; }
       `}</style>
 
-      <div className="print-container max-w-md mx-auto">
+      <div className="max-w-2xl mx-auto">
         {/* Header */}
-        <div className="text-center mb-2">
-          <h1 className="text-lg font-bold text-blue-800" style={{ color: '#1e3a8a' }}>JASA KONSULTAN VINNOJAYA</h1>
+        <div className="text-center border-b-2 border-black pb-4 mb-6">
+          <h1 className="text-xl font-bold">BIRO JASA BIRU KHATULISTIWA ABADI</h1>
+          <p className="text-sm">STNK : Perpanjang, BBN, Mutasi, BPKB, dll</p>
+          <p className="text-xs mt-1">Jl. Lapangan RT 03 RW 02 Bekasi | Telp: 081297241340</p>
         </div>
 
-        {/* Info Header */}
-        <table className="w-full mb-2 text-xs">
+        {/* Title */}
+        <div className="text-center mb-6">
+          <h2 className="text-lg font-bold">KWITANSI</h2>
+          <p className="text-sm">No: {transaction.noKwitansi}</p>
+        </div>
+
+        {/* Info */}
+        <table className="w-full mb-6 text-sm">
           <tbody>
             <tr>
-              <td className="font-bold" style={{ width: '120px' }}>HARI / TGL</td>
-              <td>: {hariTanggal}</td>
+              <td className="py-1" style={{ width: '150px' }}>Tanggal</td>
+              <td>: {format(new Date(transaction.tanggalKwitansi), "dd MMMM yyyy", { locale: localeId })}</td>
             </tr>
             <tr>
-              <td className="font-bold bg-yellow-200" style={{ backgroundColor: '#fef08a' }}>PROSES</td>
-              <td className="bg-yellow-200" style={{ backgroundColor: '#fef08a' }}>: {transaction.snapshotNamaProses}</td>
+              <td className="py-1">Proses</td>
+              <td>: {transaction.snapshotNamaProses}</td>
             </tr>
             <tr>
-              <td className="font-bold">CABANG</td>
+              <td className="py-1">Nasabah</td>
               <td>: {transaction.snapshotNamaNasabah}</td>
             </tr>
             <tr>
-              <td className="font-bold">NOPOL</td>
+              <td className="py-1">No Polisi</td>
               <td>: {transaction.noPolisi}</td>
+            </tr>
+            <tr>
+              <td className="py-1">Merk/Tahun</td>
+              <td>: {transaction.merkTahun}</td>
+            </tr>
+            <tr>
+              <td className="py-1">Jenis Kendaraan</td>
+              <td>: {transaction.jenisKendaraan}</td>
             </tr>
           </tbody>
         </table>
 
-        {/* Main Table - NOTICE */}
-        <table className="w-full border-collapse text-xs mb-1">
+        {/* Rincian Biaya */}
+        <h3 className="font-bold mb-2">Rincian Biaya:</h3>
+        <table className="w-full mb-4 text-sm border border-black">
           <thead>
-            <tr>
-              <th className="border border-black p-1 text-left bg-gray-100" style={{ width: '60%' }}>NOTICE</th>
-              <th className="border border-black p-1 text-center bg-gray-100" style={{ width: '40%' }}>NILAI</th>
+            <tr className="bg-gray-100">
+              <th className="border border-black p-2 text-left">Uraian</th>
+              <th className="border border-black p-2 text-right" style={{ width: '150px' }}>Jumlah (Rp)</th>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td className="border border-black p-1"></td>
-              <td className="border border-black p-1 text-center font-bold text-red-600">2</td>
+            {transaction.bbnkb > 0 && (
+              <tr><td className="border border-black p-2">BBNKB</td><td className="border border-black p-2 text-right">{transaction.bbnkb.toLocaleString()}</td></tr>
+            )}
+            {transaction.pkbPokok > 0 && (
+              <tr><td className="border border-black p-2">PKB Pokok</td><td className="border border-black p-2 text-right">{transaction.pkbPokok.toLocaleString()}</td></tr>
+            )}
+            {transaction.pkbDenda > 0 && (
+              <tr><td className="border border-black p-2">PKB Denda</td><td className="border border-black p-2 text-right">{transaction.pkbDenda.toLocaleString()}</td></tr>
+            )}
+            {transaction.swdklljPokok > 0 && (
+              <tr><td className="border border-black p-2">SWDKLLJ Pokok</td><td className="border border-black p-2 text-right">{transaction.swdklljPokok.toLocaleString()}</td></tr>
+            )}
+            {transaction.swdklljDenda > 0 && (
+              <tr><td className="border border-black p-2">SWDKLLJ Denda</td><td className="border border-black p-2 text-right">{transaction.swdklljDenda.toLocaleString()}</td></tr>
+            )}
+            {transaction.admSTNK > 0 && (
+              <tr><td className="border border-black p-2">ADM STNK</td><td className="border border-black p-2 text-right">{transaction.admSTNK.toLocaleString()}</td></tr>
+            )}
+            {transaction.admTNKB > 0 && (
+              <tr><td className="border border-black p-2">ADM TNKB</td><td className="border border-black p-2 text-right">{transaction.admTNKB.toLocaleString()}</td></tr>
+            )}
+            {transaction.pnbpNopolPilihan > 0 && (
+              <tr><td className="border border-black p-2">PNBP Nopol Pilihan</td><td className="border border-black p-2 text-right">{transaction.pnbpNopolPilihan.toLocaleString()}</td></tr>
+            )}
+            {transaction.pajakTerlambatNominal > 0 && (
+              <tr><td className="border border-black p-2">Pajak Terlambat</td><td className="border border-black p-2 text-right">{transaction.pajakTerlambatNominal.toLocaleString()}</td></tr>
+            )}
+            <tr className="bg-gray-100 font-bold">
+              <td className="border border-black p-2">Jumlah Pajak</td>
+              <td className="border border-black p-2 text-right">{jumlahPajak.toLocaleString()}</td>
             </tr>
-            <tr>
-              <td className="border border-black p-1">BBNKB</td>
-              <td className="border border-black p-1 text-right font-mono">
-                {transaction.bbnkb > 0 ? transaction.bbnkb.toLocaleString() : ''}
-              </td>
+            {transaction.biayaProses > 0 && (
+              <tr><td className="border border-black p-2">Biaya Proses</td><td className="border border-black p-2 text-right">{transaction.biayaProses.toLocaleString()}</td></tr>
+            )}
+            {transaction.biayaJasa > 0 && (
+              <tr><td className="border border-black p-2">Biaya Jasa</td><td className="border border-black p-2 text-right">{transaction.biayaJasa.toLocaleString()}</td></tr>
+            )}
+            {transaction.biayaLainnya > 0 && (
+              <tr><td className="border border-black p-2">Biaya Lainnya</td><td className="border border-black p-2 text-right">{transaction.biayaLainnya.toLocaleString()}</td></tr>
+            )}
+            <tr className="bg-gray-200 font-bold">
+              <td className="border border-black p-2">Total Estimasi</td>
+              <td className="border border-black p-2 text-right">{(transaction.totalEstimasi || 0).toLocaleString()}</td>
             </tr>
-            <tr>
-              <td className="border border-black p-1">PKB Pokok</td>
-              <td className="border border-black p-1 text-right font-mono">
-                {transaction.pkbPokok > 0 ? transaction.pkbPokok.toLocaleString() : ''}
-              </td>
-            </tr>
-            <tr>
-              <td className="border border-black p-1">PKB Denda</td>
-              <td className="border border-black p-1 text-right font-mono">
-                {transaction.pkbDenda > 0 ? transaction.pkbDenda.toLocaleString() : ''}
-              </td>
-            </tr>
-            <tr>
-              <td className="border border-black p-1">SWDKLLJ Pokok</td>
-              <td className="border border-black p-1 text-right font-mono">
-                {transaction.swdklljPokok > 0 ? transaction.swdklljPokok.toLocaleString() : ''}
-              </td>
-            </tr>
-            <tr>
-              <td className="border border-black p-1">SWDKLLJ Denda</td>
-              <td className="border border-black p-1 text-right font-mono">
-                {transaction.swdklljDenda > 0 ? transaction.swdklljDenda.toLocaleString() : ''}
-              </td>
-            </tr>
-            <tr>
-              <td className="border border-black p-1">Adm STNK</td>
-              <td className="border border-black p-1 text-right font-mono">
-                {transaction.admSTNK > 0 ? transaction.admSTNK.toLocaleString() : ''}
-              </td>
-            </tr>
-            <tr>
-              <td className="border border-black p-1">Adm TNKB</td>
-              <td className="border border-black p-1 text-right font-mono">
-                {transaction.admTNKB > 0 ? transaction.admTNKB.toLocaleString() : ''}
-              </td>
-            </tr>
-            <tr>
-              <td className="border border-black p-1">PNBP Nopol Pilihan</td>
-              <td className="border border-black p-1 text-right font-mono">
-                {transaction.pnbpNopolPilihan > 0 ? transaction.pnbpNopolPilihan.toLocaleString() : ''}
-              </td>
-            </tr>
-            <tr>
-              <td className="border border-black p-1">PAJAK terlambat ({transaction.pajakTerlambat || 0}) Tahun</td>
-              <td className="border border-black p-1 text-right font-mono">
-                {transaction.pajakTerlambatNominal > 0 ? transaction.pajakTerlambatNominal.toLocaleString() : ''}
-              </td>
-            </tr>
-            <tr>
-              <td className="border border-black p-1">KENAIKAN PKB Pokok 10%</td>
-              <td className="border border-black p-1 text-right font-mono"></td>
-            </tr>
-            <tr className="bg-yellow-100" style={{ backgroundColor: '#fef9c3' }}>
-              <td className="border border-black p-1 text-right font-bold">JUMLAH :</td>
-              <td className="border border-black p-1 text-right font-mono font-bold">
-                {jumlahPajak.toLocaleString()}
-              </td>
+            {transaction.pembulatan !== 0 && (
+              <tr><td className="border border-black p-2">Pembulatan</td><td className="border border-black p-2 text-right">{transaction.pembulatan.toLocaleString()}</td></tr>
+            )}
+            <tr className="bg-gray-300 font-bold text-base">
+              <td className="border border-black p-2">TOTAL AKHIR</td>
+              <td className="border border-black p-2 text-right">{(transaction.totalAkhir || 0).toLocaleString()}</td>
             </tr>
           </tbody>
         </table>
 
-        {/* Additional Costs Table */}
-        <table className="w-full border-collapse text-xs mb-1">
-          <tbody>
-            <tr>
-              <td className="border border-black p-1" style={{ width: '60%' }}>PROSES</td>
-              <td className="border border-black p-1 text-right font-mono" style={{ width: '40%' }}>
-                {transaction.biayaProses > 0 ? transaction.biayaProses.toLocaleString() : ''}
-              </td>
-            </tr>
-            <tr>
-              <td className="border border-black p-1">JASA</td>
-              <td className="border border-black p-1 text-right font-mono">
-                {transaction.biayaJasa > 0 ? transaction.biayaJasa.toLocaleString() : ''}
-              </td>
-            </tr>
-            <tr>
-              <td className="border border-black p-1">PAJAK MATI</td>
-              <td className="border border-black p-1 text-right font-mono"></td>
-            </tr>
-            <tr>
-              <td className="border border-black p-1">KTP MOBIL DKI</td>
-              <td className="border border-black p-1 text-right font-mono"></td>
-            </tr>
-            <tr>
-              <td className="border border-black p-1">AN PT</td>
-              <td className="border border-black p-1 text-right font-mono"></td>
-            </tr>
-          </tbody>
-        </table>
-
-        {/* Totals */}
-        <table className="w-full border-collapse text-xs mb-2">
-          <tbody>
-            <tr className="bg-yellow-200" style={{ backgroundColor: '#fef08a' }}>
-              <td className="border border-black p-1 text-right font-bold" style={{ width: '60%' }}>TOTAL ESTIMASI :</td>
-              <td className="border border-black p-1 text-right font-mono font-bold" style={{ width: '40%' }}>
-                {totalEstimasi.toLocaleString()}
-              </td>
-            </tr>
-            <tr className="bg-yellow-200" style={{ backgroundColor: '#fef08a' }}>
-              <td className="border border-black p-1 text-right font-bold">PEMBULATAN ESTIMASI :</td>
-              <td className="border border-black p-1 text-right font-mono font-bold">
-                {pembulatanEstimasi.toLocaleString()}
-              </td>
-            </tr>
-            <tr className="bg-green-200" style={{ backgroundColor: '#bbf7d0' }}>
-              <td className="border border-black p-1 text-right font-bold">WAKTU PROSES :</td>
-              <td className="border border-black p-1 text-center font-bold">3-5 HARI KERJA</td>
-            </tr>
-          </tbody>
-        </table>
-
-        {/* Note */}
-        <div className="text-xs p-2 bg-red-50 border border-red-300" style={{ backgroundColor: '#fef2f2', borderColor: '#fca5a5' }}>
-          <p className="text-red-700" style={{ color: '#b91c1c' }}>
-            <span className="font-bold">NOTE :</span> Perhitungan diatas merupakan biaya estimasi sementara terutama untuk notice yang tercetak dan kami masukan pajak kepemilikan (1) / progresif (1). Apabila ada selisih dari notice tercetak baik itu kekurangan bayar ataupun kelebihan bayar akan dikembalikan ataupun ditagihkan kepada pihak Customer.
-          </p>
-        </div>
-
-        {/* Keterangan if exists */}
+        {/* Keterangan */}
         {transaction.keterangan && (
-          <div className="mt-2 text-xs">
-            <p className="font-bold">KETERANGAN:</p>
-            <p className="border border-gray-400 p-1">{transaction.keterangan}</p>
+          <div className="mb-6">
+            <p className="font-bold">Keterangan:</p>
+            <p className="text-sm">{transaction.keterangan}</p>
           </div>
         )}
+
+        {/* Note */}
+        <div className="text-xs p-3 border border-gray-400 mb-6">
+          <p><strong>Catatan:</strong> Perhitungan diatas merupakan biaya estimasi sementara. Apabila ada selisih dari notice tercetak baik kekurangan bayar ataupun kelebihan bayar akan dikembalikan/ditagihkan kepada pihak Customer.</p>
+        </div>
+
+        {/* Signature */}
+        <div className="flex justify-between mt-8">
+          <div className="text-center">
+            <p>Nasabah</p>
+            <div className="h-16"></div>
+            <p className="border-t border-black pt-1">( ________________ )</p>
+          </div>
+          <div className="text-center">
+            <p>Biro Jasa</p>
+            <div className="h-16"></div>
+            <p className="border-t border-black pt-1">( ________________ )</p>
+          </div>
+        </div>
       </div>
     </div>
   );

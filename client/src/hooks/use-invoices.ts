@@ -50,6 +50,9 @@ export function useGenerateInvoice() {
       legalitirCF?: number;
       jasaBCC?: number;
       pembayaranDiterima?: number;
+      dokumenKTP?: string;
+      dokumenBPKB?: string;
+      dokumenSTNK?: string;
     }) => {
       const res = await fetch(api.invoices.generate.path, {
         method: "POST",
