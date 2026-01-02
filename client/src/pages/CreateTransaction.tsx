@@ -2,6 +2,7 @@ import { Layout } from "@/components/layout/Layout";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertTransactionSchema, type InsertTransaction } from "@shared/schema";
+import { z } from "zod";
 import { useCreateTransaction } from "@/hooks/use-transactions";
 import { useClients } from "@/hooks/use-clients";
 import { useServices } from "@/hooks/use-services";
@@ -53,22 +54,39 @@ export default function CreateTransaction() {
   const [openClient, setOpenClient] = useState(false);
   const [openService, setOpenService] = useState(false);
 
+  const formSchema = insertTransactionSchema.extend({
+    clientId: z.number({ required_error: "Nasabah harus dipilih" }),
+    serviceId: z.number({ required_error: "Jenis jasa harus dipilih" }),
+    noKontrak: z.string().min(1, "No Kontrak harus diisi"),
+    noPolisi: z.string().min(1, "No Polisi harus diisi"),
+    merkTahun: z.string().min(1, "Merk/Tahun harus diisi"),
+    noBPKB: z.string().min(1, "No BPKB harus diisi"),
+    noMesin: z.string().min(1, "No Mesin harus diisi"),
+    noRangka: z.string().min(1, "No Rangka harus diisi"),
+    bbnkb: z.number({ required_error: "BBNKB harus diisi" }).min(0, "Masukkan angka"),
+    pkbPokok: z.number({ required_error: "PKB Pokok harus diisi" }).min(0, "Masukkan angka"),
+    pkbDenda: z.number({ required_error: "PKB Denda harus diisi" }).min(0, "Masukkan angka"),
+    swdklljPokok: z.number({ required_error: "SWDKLLJ Pokok harus diisi" }).min(0, "Masukkan angka"),
+    swdklljDenda: z.number({ required_error: "SWDKLLJ Denda harus diisi" }).min(0, "Masukkan angka"),
+    admSTNK: z.number({ required_error: "ADM STNK harus diisi" }).min(0, "Masukkan angka"),
+    admTNKB: z.number({ required_error: "ADM TNKB harus diisi" }).min(0, "Masukkan angka"),
+    pnbpNopolPilihan: z.number({ required_error: "PNBP Nopol harus diisi" }).min(0, "Masukkan angka"),
+    pajakTerlambatNominal: z.number({ required_error: "Pajak Terlambat harus diisi" }).min(0, "Masukkan angka"),
+    biayaProses: z.number({ required_error: "Biaya Proses harus diisi" }).min(0, "Masukkan angka"),
+    biayaJasa: z.number({ required_error: "Biaya Jasa harus diisi" }).min(0, "Masukkan angka"),
+    biayaLainnya: z.number({ required_error: "Biaya Lainnya harus diisi" }).min(0, "Masukkan angka"),
+  });
+
   const form = useForm<InsertTransaction>({
-    resolver: zodResolver(insertTransactionSchema),
+    resolver: zodResolver(formSchema),
     defaultValues: {
       jenisKwitansi: "ADR",
       tempatPembuatan: "Jakarta",
       metode: "TRANSFER",
       jenisKendaraan: "MOTOR",
-      biayaProses: 0,
-      biayaJasa: 0,
-      biayaLainnya: 0,
       pembulatan: 0,
       totalEstimasi: 0,
       totalAkhir: 0,
-      bbnkb: 0, pkbPokok: 0, pkbDenda: 0, swdklljPokok: 0, swdklljDenda: 0,
-      admSTNK: 0, admTNKB: 0, pnbpNopolPilihan: 0, pajakTerlambatTahun: 0,
-      pajakTerlambatNominal: 0
     },
   });
 
@@ -267,7 +285,7 @@ export default function CreateTransaction() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Jenis Kendaraan</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select onValueChange={field.onChange} defaultValue={field.value ?? undefined}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Pilih jenis" />
@@ -423,7 +441,7 @@ export default function CreateTransaction() {
                         <FormItem>
                           <FormLabel>SPG / CRO / WP</FormLabel>
                           <FormControl>
-                            <Input {...field} />
+                            <Input {...field} value={field.value ?? ""} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -438,7 +456,7 @@ export default function CreateTransaction() {
                         <FormItem>
                           <FormLabel>Keterangan Tambahan</FormLabel>
                           <FormControl>
-                            <Textarea {...field} />
+                            <Textarea {...field} value={field.value ?? ""} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -482,11 +500,17 @@ export default function CreateTransaction() {
                             <FormControl className="col-span-2">
                               <Input 
                                 type="number" 
-                                {...field} 
-                                className="h-8 text-right font-mono"
-                                onChange={(e) => field.onChange(Number(e.target.value))}
+                                {...field}
+                                value={field.value ?? ""}
+                                placeholder="Masukkan angka"
+                                className="h-8 text-right font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  field.onChange(val === "" ? undefined : Number(val));
+                                }}
                               />
                             </FormControl>
+                            <FormMessage className="col-span-3 text-right" />
                           </FormItem>
                         )}
                       />
@@ -501,7 +525,7 @@ export default function CreateTransaction() {
                         <FormItem className="grid grid-cols-3 items-center gap-2 space-y-0">
                           <FormLabel className="font-bold col-span-1">Total Est.</FormLabel>
                           <FormControl className="col-span-2">
-                            <Input {...field} disabled className="h-9 bg-muted/50 text-right font-mono font-bold" />
+                            <Input {...field} value={field.value ?? 0} disabled className="h-9 bg-muted/50 text-right font-mono font-bold" />
                           </FormControl>
                         </FormItem>
                       )}
@@ -516,9 +540,14 @@ export default function CreateTransaction() {
                           <FormControl className="col-span-2">
                             <Input 
                               type="number" 
-                              {...field} 
-                              className="h-8 text-right font-mono"
-                              onChange={(e) => field.onChange(Number(e.target.value))}
+                              {...field}
+                              value={field.value ?? ""}
+                              placeholder="0"
+                              className="h-8 text-right font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                field.onChange(val === "" ? 0 : Number(val));
+                              }}
                             />
                           </FormControl>
                         </FormItem>
