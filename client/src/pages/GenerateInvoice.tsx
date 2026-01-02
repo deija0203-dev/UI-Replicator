@@ -133,7 +133,7 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
         kertasGesek: undefined,
         legalitirCF: undefined,
         jasaBCC: selectedTx.biayaJasa || undefined,
-        pembayaranDiterima: undefined,
+        pembayaranDiterima: selectedTx.dpAmount || undefined,
         dokumenKTP: undefined,
         dokumenBPKB: undefined,
         dokumenSTNK: undefined,

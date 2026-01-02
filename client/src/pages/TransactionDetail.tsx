@@ -88,6 +88,10 @@ export default function TransactionDetail() {
                   <p className="font-semibold">{transaction.snapshotNamaNasabah}</p>
                 </div>
                 <div>
+                  <p className="text-muted-foreground">Nama Proses</p>
+                  <p className="font-semibold">{transaction.snapshotNamaProses}</p>
+                </div>
+                <div>
                   <p className="text-muted-foreground">Tanggal Kwitansi</p>
                   <p>{format(new Date(transaction.tanggalKwitansi), "dd/MM/yyyy")}</p>
                 </div>
