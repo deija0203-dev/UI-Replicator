@@ -99,14 +99,20 @@ export async function registerRoutes(
 
   app.post(api.transactions.bulkPayment.path, async (req, res) => {
     try {
-      const { ids, action, tanggalDibayar, metode, dpAmount } = bulkPaymentSchema.parse(req.body);
+      const { ids, action, tanggalDibayar, metode } = bulkPaymentSchema.parse(req.body);
       
       if (action === "mark_paid") {
-        await storage.bulkUpdatePayment(ids, {
-          tanggalDibayar: tanggalDibayar ? new Date(tanggalDibayar) : new Date(),
-          metode,
-          dpAmount
-        });
+        // Update each transaction with its own totalAkhir as dpAmount
+        for (const id of ids) {
+          const tx = await storage.getTransaction(id);
+          if (tx) {
+            await storage.bulkUpdatePayment([id], {
+              tanggalDibayar: tanggalDibayar ? new Date(tanggalDibayar) : new Date(),
+              metode,
+              dpAmount: tx.totalAkhir ?? 0 // Each transaction gets its own total as payment
+            });
+          }
+        }
       } else {
         // Unmark paid
         await storage.bulkUpdateStatus(ids, "DITERBITKAN");
