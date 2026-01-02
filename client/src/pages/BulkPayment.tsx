@@ -6,12 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import { format } from "date-fns";
 
 export default function BulkPayment() {
-  // Fetch transactions that are either DRAFT or DITERBITKAN and not yet PAID
   const { data: transactions, isLoading } = useTransactions();
   const filteredTransactions = transactions?.filter((t: any) => t.status === "DITERBITKAN" || t.status === "DRAFT") || [];
   const bulkPaymentMutation = useBulkPayment();
@@ -20,6 +19,24 @@ export default function BulkPayment() {
   const [tanggalDibayar, setTanggalDibayar] = useState<string>(new Date().toISOString().split('T')[0]);
   const [metode, setMetode] = useState<"TRANSFER" | "CASH">("TRANSFER");
   const [showPaymentForm, setShowPaymentForm] = useState(false);
+  const [pembayaranDiterima, setPembayaranDiterima] = useState<string>("");
+
+  const selectedTransactions = useMemo(() => 
+    filteredTransactions.filter((t: any) => selectedIds.includes(t.id)),
+    [filteredTransactions, selectedIds]
+  );
+
+  const totalTagihan = useMemo(() => 
+    selectedTransactions.reduce((sum: number, t: any) => sum + (t.totalAkhir || 0), 0),
+    [selectedTransactions]
+  );
+
+  const pembayaranValue = useMemo(() => {
+    const val = parseFloat(pembayaranDiterima.replace(/[^0-9]/g, ''));
+    return isNaN(val) ? 0 : val;
+  }, [pembayaranDiterima]);
+
+  const selisih = useMemo(() => pembayaranValue - totalTagihan, [pembayaranValue, totalTagihan]);
 
   const toggleSelectAll = () => {
     if (selectedIds.length === filteredTransactions.length) {
@@ -39,29 +56,38 @@ export default function BulkPayment() {
 
   const handleBulkAction = async (action: "mark_paid" | "unmark_paid") => {
     try {
-      const selectedTransactions = filteredTransactions.filter((t: any) => selectedIds.includes(t.id));
-      const totalDp = selectedTransactions.reduce((sum: number, t: any) => sum + (t.totalAkhir || 0), 0);
-      
       await bulkPaymentMutation.mutateAsync({ 
         ids: selectedIds, 
         action,
         tanggalDibayar: action === "mark_paid" ? tanggalDibayar : undefined,
         metode: action === "mark_paid" ? metode : undefined,
-        dpAmount: action === "mark_paid" ? totalDp : undefined,
+        dpAmount: action === "mark_paid" ? pembayaranValue : undefined,
       });
       toast({
-        title: "Success",
-        description: `Successfully marked ${selectedIds.length} transactions as paid.`,
+        title: "Berhasil",
+        description: `${selectedIds.length} transaksi berhasil ditandai lunas.`,
       });
       setSelectedIds([]);
       setShowPaymentForm(false);
+      setPembayaranDiterima("");
     } catch (error) {
       toast({
         title: "Error",
-        description: "Failed to update transactions.",
+        description: "Gagal memperbarui transaksi.",
         variant: "destructive",
       });
     }
+  };
+
+  const formatCurrency = (value: string) => {
+    const numericValue = value.replace(/[^0-9]/g, '');
+    if (!numericValue) return '';
+    return parseInt(numericValue).toLocaleString('id-ID');
+  };
+
+  const handlePembayaranChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const formatted = formatCurrency(e.target.value);
+    setPembayaranDiterima(formatted);
   };
 
   return (
@@ -86,19 +112,20 @@ export default function BulkPayment() {
       {showPaymentForm && selectedIds.length > 0 && (
         <div className="bg-card border border-border rounded-lg p-6 mb-6">
           <h2 className="text-lg font-semibold mb-4">Detail Pembayaran</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
             <div>
               <label className="block text-sm font-medium mb-1">Tanggal Dibayar</label>
               <Input 
                 type="date" 
                 value={tanggalDibayar}
                 onChange={(e) => setTanggalDibayar(e.target.value)}
+                data-testid="input-tanggal-dibayar"
               />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Metode Pembayaran</label>
               <Select value={metode} onValueChange={(v: any) => setMetode(v)}>
-                <SelectTrigger>
+                <SelectTrigger data-testid="select-metode">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -108,19 +135,55 @@ export default function BulkPayment() {
               </Select>
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">Total DP</label>
+              <label className="block text-sm font-medium mb-1">Total Tagihan</label>
               <Input 
                 type="text" 
                 disabled
-                value={`Rp ${filteredTransactions.filter((t: any) => selectedIds.includes(t.id)).reduce((sum: number, t: any) => sum + (t.totalAkhir || 0), 0).toLocaleString()}`}
+                value={`Rp ${totalTagihan.toLocaleString('id-ID')}`}
+                className="bg-muted font-semibold"
+                data-testid="text-total-tagihan"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Pembayaran Diterima</label>
+              <Input 
+                type="text" 
+                placeholder="Masukkan jumlah"
+                value={pembayaranDiterima ? `Rp ${pembayaranDiterima}` : ''}
+                onChange={handlePembayaranChange}
+                className="font-semibold"
+                data-testid="input-pembayaran-diterima"
               />
             </div>
           </div>
+
+          {pembayaranValue > 0 && (
+            <div className={`p-4 rounded-lg mb-4 ${selisih >= 0 ? 'bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800' : 'bg-orange-50 dark:bg-orange-950 border border-orange-200 dark:border-orange-800'}`}>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+                <div>
+                  <p className="text-muted-foreground">Total Tagihan</p>
+                  <p className="font-semibold text-lg">Rp {totalTagihan.toLocaleString('id-ID')}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Pembayaran Diterima</p>
+                  <p className="font-semibold text-lg text-blue-600">Rp {pembayaranValue.toLocaleString('id-ID')}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">{selisih >= 0 ? 'Kelebihan (Kembalikan)' : 'Kekurangan (Tagih Lagi)'}</p>
+                  <p className={`font-bold text-lg ${selisih >= 0 ? 'text-green-600' : 'text-orange-600'}`}>
+                    Rp {Math.abs(selisih).toLocaleString('id-ID')}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="flex gap-2">
             <Button 
               onClick={() => handleBulkAction("mark_paid")}
-              disabled={bulkPaymentMutation.isPending}
+              disabled={bulkPaymentMutation.isPending || pembayaranValue === 0}
               className="bg-green-600 hover:bg-green-700"
+              data-testid="button-konfirmasi-pembayaran"
             >
               {bulkPaymentMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               Konfirmasi Pembayaran
@@ -129,6 +192,7 @@ export default function BulkPayment() {
               variant="outline"
               onClick={() => setShowPaymentForm(false)}
               disabled={bulkPaymentMutation.isPending}
+              data-testid="button-batal"
             >
               Batal
             </Button>
