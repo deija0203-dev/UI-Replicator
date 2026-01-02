@@ -31,6 +31,7 @@ export const generateInvoiceSchema = z.object({
   swdkljActual: z.number().optional(),
   tunggakanActual: z.number().optional(),
   biayaTambahanActual: z.number().optional(),
+  pembayaranDiterima: z.number().optional(),
 });
 
 export const api = {

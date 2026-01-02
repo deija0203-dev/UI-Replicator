@@ -19,6 +19,7 @@ const generateInvoiceFormSchema = z.object({
   swdkljActual: z.coerce.number().min(0).optional().default(0),
   tunggakanActual: z.coerce.number().min(0).optional().default(0),
   biayaTambahanActual: z.coerce.number().min(0).optional().default(0),
+  pembayaranDiterima: z.coerce.number().min(0).optional().default(0),
 });
 
 type GenerateInvoiceForm = z.infer<typeof generateInvoiceFormSchema>;
@@ -38,6 +39,7 @@ export default function GenerateInvoice() {
       swdkljActual: 0,
       tunggakanActual: 0,
       biayaTambahanActual: 0,
+      pembayaranDiterima: 0,
     },
   });
 
@@ -48,8 +50,8 @@ export default function GenerateInvoice() {
     (form.watch("swdkljActual") || 0) +
     (form.watch("tunggakanActual") || 0) +
     (form.watch("biayaTambahanActual") || 0);
-  const dpAmount = selectedTx?.dpAmount || 0;
-  const sisa = totalCost - dpAmount;
+  const pembayaranDiterima = form.watch("pembayaranDiterima") || 0;
+  const sisa = totalCost - pembayaranDiterima;
 
   async function onSubmit(values: GenerateInvoiceForm) {
     try {
@@ -60,6 +62,7 @@ export default function GenerateInvoice() {
         swdkljActual: values.swdkljActual,
         tunggakanActual: values.tunggakanActual,
         biayaTambahanActual: values.biayaTambahanActual,
+        pembayaranDiterima: values.pembayaranDiterima,
       });
       toast({
         title: "Success",
@@ -196,6 +199,23 @@ export default function GenerateInvoice() {
                   </div>
                 </div>
 
+                <div className="border-t pt-6">
+                  <h3 className="font-semibold mb-4">Pembayaran</h3>
+                  <FormField
+                    control={form.control}
+                    name="pembayaranDiterima"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Pembayaran Diterima</FormLabel>
+                        <FormControl>
+                          <Input type="number" placeholder="Masukkan jumlah pembayaran" {...field} data-testid="input-pembayaran-diterima" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
                 <div className="flex gap-2">
                   <Button
                     type="submit"
@@ -243,8 +263,8 @@ export default function GenerateInvoice() {
                 <span>Rp {totalCost.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-blue-600">
-                <span>DP/Pembayaran:</span>
-                <span>Rp {dpAmount.toLocaleString()}</span>
+                <span>Pembayaran Diterima:</span>
+                <span>Rp {pembayaranDiterima.toLocaleString()}</span>
               </div>
               <div className={`flex justify-between font-semibold ${sisa > 0 ? "text-orange-600" : "text-green-600"}`}>
                 <span>{sisa > 0 ? "Sisa/Kurang:" : "Lebih:"}</span>

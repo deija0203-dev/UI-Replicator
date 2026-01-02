@@ -145,7 +145,7 @@ export async function registerRoutes(
 
   app.post(api.invoices.generate.path, async (req, res) => {
     try {
-      const { transactionId, biayaJasaActual, pajakActual, swdkljActual, tunggakanActual, biayaTambahanActual } = generateInvoiceSchema.parse(req.body);
+      const { transactionId, biayaJasaActual, pajakActual, swdkljActual, tunggakanActual, biayaTambahanActual, pembayaranDiterima } = generateInvoiceSchema.parse(req.body);
       
       // Check if exists
       const existing = await storage.getInvoiceByTransactionId(transactionId);
@@ -160,7 +160,7 @@ export async function registerRoutes(
 
       // Calculate total invoice from actual costs
       const actualTotal = (biayaJasaActual || 0) + (pajakActual || 0) + (swdkljActual || 0) + (tunggakanActual || 0) + (biayaTambahanActual || 0);
-      const pembayaran = transaction.dpAmount || 0;
+      const pembayaran = pembayaranDiterima || 0;
       const sisa = actualTotal - pembayaran;
 
       const invoice = await storage.createInvoice({

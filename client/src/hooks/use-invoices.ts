@@ -45,6 +45,7 @@ export function useGenerateInvoice() {
       swdkljActual?: number;
       tunggakanActual?: number;
       biayaTambahanActual?: number;
+      pembayaranDiterima?: number;
     }) => {
       const res = await fetch(api.invoices.generate.path, {
         method: "POST",
