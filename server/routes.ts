@@ -131,6 +131,12 @@ export async function registerRoutes(
     res.json(transactions);
   });
 
+  app.get(api.invoices.get.path, async (req, res) => {
+    const invoice = await storage.getInvoice(Number(req.params.id));
+    if (!invoice) return res.status(404).json({ message: "Invoice not found" });
+    res.json(invoice);
+  });
+
   app.post(api.invoices.generate.path, async (req, res) => {
     try {
       const { transactionId, biayaJasaActual, pajakActual, swdkljActual, tunggakanActual, biayaTambahanActual } = generateInvoiceSchema.parse(req.body);
