@@ -411,6 +411,7 @@ export default function CreateTransaction() {
                                         onSelect={() => {
                                           form.setValue("serviceId", service.id);
                                           form.setValue("biayaJasa", service.hargaDefault || 0);
+                                          form.setValue("biayaProses", service.hargaDefault || 0);
                                           setOpenService(false);
                                         }}
                                       >
