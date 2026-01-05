@@ -1,5 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
+import { Button } from "@/components/ui/button";
 import {
   LayoutDashboard,
   FileText,
@@ -7,7 +9,9 @@ import {
   Users,
   Settings,
   FileBarChart,
-  ClipboardList
+  ClipboardList,
+  LogOut,
+  UserCog
 } from "lucide-react";
 
 const navigation = [
@@ -22,7 +26,13 @@ const navigation = [
 ];
 
 export function Sidebar() {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
+  const { user, isAdmin, logout } = useAuth();
+
+  async function handleLogout() {
+    await logout();
+    setLocation("/login");
+  }
 
   return (
     <div className="flex h-screen flex-col justify-between border-r bg-card px-4 py-6 w-64 fixed left-0 top-0 z-40 overflow-y-auto">
@@ -51,19 +61,44 @@ export function Sidebar() {
               {item.name}
             </Link>
           ))}
+          
+          {isAdmin && (
+            <Link
+              href="/users"
+              className={cn(
+                "flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md transition-colors",
+                location === "/users"
+                  ? "bg-primary text-primary-foreground shadow-md shadow-primary/20"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              )}
+            >
+              <UserCog className="h-4 w-4" />
+              Manajemen User
+            </Link>
+          )}
         </nav>
       </div>
 
-      <div className="mt-auto pt-6 border-t border-border">
+      <div className="mt-auto pt-6 border-t border-border space-y-3">
         <div className="flex items-center gap-3 px-3 py-2">
           <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center">
             <Users className="h-4 w-4 text-muted-foreground" />
           </div>
-          <div className="flex flex-col">
-            <span className="text-sm font-medium">Admin User</span>
-            <span className="text-xs text-muted-foreground">admin@birojasa.com</span>
+          <div className="flex flex-col flex-1 min-w-0">
+            <span className="text-sm font-medium truncate">{user?.nama || "User"}</span>
+            <span className="text-xs text-muted-foreground">{user?.role || ""}</span>
           </div>
         </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full"
+          onClick={handleLogout}
+          data-testid="button-logout"
+        >
+          <LogOut className="h-4 w-4 mr-2" />
+          Logout
+        </Button>
       </div>
     </div>
   );

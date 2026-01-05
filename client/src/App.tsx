@@ -3,9 +3,12 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
 import NotFound from "@/pages/not-found";
 
 // Pages
+import Login from "@/pages/Login";
 import Dashboard from "@/pages/Dashboard";
 import TransactionsList from "@/pages/TransactionsList";
 import CreateTransaction from "@/pages/CreateTransaction";
@@ -19,24 +22,57 @@ import InvoiceDetail from "@/pages/InvoiceDetail";
 import InvoicePrint from "@/pages/InvoicePrint";
 import GenerateInvoice from "@/pages/GenerateInvoice";
 import Reports from "@/pages/Reports";
+import UserManagement from "@/pages/UserManagement";
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Dashboard} />
-      <Route path="/transactions" component={TransactionsList} />
-      <Route path="/transactions/new" component={CreateTransaction} />
-      <Route path="/transactions/bulk-payment" component={BulkPayment} />
-      <Route path="/transactions/:id/print" component={TransactionPrint} />
-      <Route path="/transactions/:id" component={TransactionDetail} />
-      <Route path="/invoices" component={InvoicesList} />
-      <Route path="/invoices/generate/:id" component={GenerateInvoice} />
-      <Route path="/invoices/generate" component={GenerateInvoice} />
-      <Route path="/invoices/:id/print" component={InvoicePrint} />
-      <Route path="/invoices/:id" component={InvoiceDetail} />
-      <Route path="/master/clients" component={MasterClients} />
-      <Route path="/master/services" component={MasterServices} />
-      <Route path="/reports" component={Reports} />
+      <Route path="/login" component={Login} />
+      <Route path="/">
+        {() => <ProtectedRoute><Dashboard /></ProtectedRoute>}
+      </Route>
+      <Route path="/transactions">
+        {() => <ProtectedRoute><TransactionsList /></ProtectedRoute>}
+      </Route>
+      <Route path="/transactions/new">
+        {() => <ProtectedRoute><CreateTransaction /></ProtectedRoute>}
+      </Route>
+      <Route path="/transactions/bulk-payment">
+        {() => <ProtectedRoute><BulkPayment /></ProtectedRoute>}
+      </Route>
+      <Route path="/transactions/:id/print">
+        {() => <ProtectedRoute><TransactionPrint /></ProtectedRoute>}
+      </Route>
+      <Route path="/transactions/:id">
+        {() => <ProtectedRoute><TransactionDetail /></ProtectedRoute>}
+      </Route>
+      <Route path="/invoices">
+        {() => <ProtectedRoute><InvoicesList /></ProtectedRoute>}
+      </Route>
+      <Route path="/invoices/generate/:id">
+        {() => <ProtectedRoute><GenerateInvoice /></ProtectedRoute>}
+      </Route>
+      <Route path="/invoices/generate">
+        {() => <ProtectedRoute><GenerateInvoice /></ProtectedRoute>}
+      </Route>
+      <Route path="/invoices/:id/print">
+        {() => <ProtectedRoute><InvoicePrint /></ProtectedRoute>}
+      </Route>
+      <Route path="/invoices/:id">
+        {() => <ProtectedRoute><InvoiceDetail /></ProtectedRoute>}
+      </Route>
+      <Route path="/master/clients">
+        {() => <ProtectedRoute><MasterClients /></ProtectedRoute>}
+      </Route>
+      <Route path="/master/services">
+        {() => <ProtectedRoute><MasterServices /></ProtectedRoute>}
+      </Route>
+      <Route path="/reports">
+        {() => <ProtectedRoute><Reports /></ProtectedRoute>}
+      </Route>
+      <Route path="/users">
+        {() => <ProtectedRoute adminOnly><UserManagement /></ProtectedRoute>}
+      </Route>
       <Route component={NotFound} />
     </Switch>
   );
@@ -46,8 +82,10 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <Toaster />
-        <Router />
+        <AuthProvider>
+          <Toaster />
+          <Router />
+        </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );
