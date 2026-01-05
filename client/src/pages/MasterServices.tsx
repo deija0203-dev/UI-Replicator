@@ -2,6 +2,7 @@ import { Layout } from "@/components/layout/Layout";
 import { useServices, useCreateService, useDeleteService } from "@/hooks/use-services";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FilterBar } from "@/components/ui/FilterBar";
 import {
   Dialog,
   DialogContent,
@@ -30,6 +31,12 @@ export default function MasterServices() {
   const deleteMutation = useDeleteService();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  
+  const filteredServices = services?.filter(s => 
+    s.namaProses.toLowerCase().includes(search.toLowerCase()) ||
+    (s.keterangan && s.keterangan.toLowerCase().includes(search.toLowerCase()))
+  );
 
   const form = useForm<InsertService>({
     resolver: zodResolver(insertServiceSchema),
@@ -91,7 +98,7 @@ export default function MasterServices() {
                     <FormItem>
                       <FormLabel>Harga Default (Rp)</FormLabel>
                       <FormControl>
-                        <Input type="number" {...field} onChange={(e) => field.onChange(Number(e.target.value))} />
+                        <Input type="number" value={field.value ?? 0} onChange={(e) => field.onChange(Number(e.target.value))} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -103,7 +110,7 @@ export default function MasterServices() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Keterangan</FormLabel>
-                      <FormControl><Input {...field} /></FormControl>
+                      <FormControl><Input {...field} value={field.value ?? ""} /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -115,6 +122,14 @@ export default function MasterServices() {
             </Form>
           </DialogContent>
         </Dialog>
+      </div>
+
+      <div className="mb-4">
+        <FilterBar
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Cari nama proses atau keterangan..."
+        />
       </div>
 
       <div className="border rounded-lg bg-card">
@@ -130,7 +145,7 @@ export default function MasterServices() {
           <tbody>
             {isLoading ? (
               <tr><td colSpan={4} className="p-8 text-center">Loading...</td></tr>
-            ) : services?.map((service) => (
+            ) : filteredServices?.map((service) => (
               <tr key={service.id} className="border-b hover:bg-muted/50">
                 <td className="p-4 font-medium">{service.namaProses}</td>
                 <td className="p-4 text-primary font-mono">Rp {service.hargaDefault?.toLocaleString()}</td>

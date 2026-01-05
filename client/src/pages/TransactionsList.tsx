@@ -2,13 +2,11 @@ import { Layout } from "@/components/layout/Layout";
 import { useTransactions, useDeleteTransaction } from "@/hooks/use-transactions";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { FilterBar, type FilterConfig } from "@/components/ui/FilterBar";
 import { format } from "date-fns";
 import { 
   Plus, 
-  Search, 
-  Filter, 
   Trash2, 
   Eye, 
   MoreHorizontal 
@@ -25,8 +23,47 @@ import {
 
 export default function TransactionsList() {
   const [search, setSearch] = useState("");
-  const { data: transactions, isLoading } = useTransactions({ search });
+  const [status, setStatus] = useState("all");
+  const [jenisKwitansi, setJenisKwitansi] = useState("all");
+  
+  const { data: transactions, isLoading } = useTransactions({ 
+    search, 
+    status: status !== "all" ? status : undefined,
+    jenisKwitansi: jenisKwitansi !== "all" ? jenisKwitansi : undefined 
+  });
   const deleteMutation = useDeleteTransaction();
+  
+  const filters: FilterConfig[] = [
+    {
+      key: "status",
+      label: "Status",
+      value: status,
+      onChange: setStatus,
+      options: [
+        { value: "DRAFT", label: "Draft" },
+        { value: "DITERBITKAN", label: "Diterbitkan" },
+        { value: "DIBAYAR", label: "Dibayar" },
+        { value: "VOID", label: "Void" },
+      ],
+    },
+    {
+      key: "jenisKwitansi",
+      label: "Jenis",
+      value: jenisKwitansi,
+      onChange: setJenisKwitansi,
+      options: [
+        { value: "ADR", label: "Adira (ADR)" },
+        { value: "TWP", label: "TWP" },
+        { value: "KPR", label: "KPR" },
+      ],
+    },
+  ];
+
+  const clearFilters = () => {
+    setSearch("");
+    setStatus("all");
+    setJenisKwitansi("all");
+  };
 
   const handleDelete = async (id: number) => {
     if (confirm("Are you sure you want to delete this transaction?")) {
@@ -50,20 +87,14 @@ export default function TransactionsList() {
       </div>
 
       <div className="bg-card rounded-xl border border-border shadow-sm p-4">
-        <div className="flex gap-2 mb-6">
-          <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Cari no kwitansi, nasabah, atau nopol..."
-              className="pl-9"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <Button variant="outline">
-            <Filter className="mr-2 h-4 w-4" />
-            Filter
-          </Button>
+        <div className="mb-6">
+          <FilterBar
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder="Cari no kwitansi, nasabah, atau nopol..."
+            filters={filters}
+            onClearAll={clearFilters}
+          />
         </div>
 
         {isLoading ? (

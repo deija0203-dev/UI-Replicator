@@ -248,7 +248,29 @@ export async function registerRoutes(
 
   // Transactions
   app.get(api.transactions.list.path, async (req, res) => {
-    const transactions = await storage.getTransactions();
+    const search = req.query.search as string | undefined;
+    const status = req.query.status as string | undefined;
+    const jenisKwitansi = req.query.jenisKwitansi as string | undefined;
+    
+    let transactions = await storage.getTransactions();
+    
+    if (search) {
+      const searchLower = search.toLowerCase();
+      transactions = transactions.filter((t: any) => 
+        t.noKwitansi?.toLowerCase().includes(searchLower) ||
+        t.snapshotNamaNasabah?.toLowerCase().includes(searchLower) ||
+        t.noPolisi?.toLowerCase().includes(searchLower)
+      );
+    }
+    
+    if (status) {
+      transactions = transactions.filter((t: any) => t.status === status);
+    }
+    
+    if (jenisKwitansi) {
+      transactions = transactions.filter((t: any) => t.jenisKwitansi === jenisKwitansi);
+    }
+    
     res.json(transactions);
   });
 
@@ -332,7 +354,24 @@ export async function registerRoutes(
 
   // Invoices
   app.get(api.invoices.list.path, async (req, res) => {
-    const invoices = await storage.getInvoices();
+    const search = req.query.search as string | undefined;
+    const status = req.query.status as string | undefined;
+    
+    let invoices = await storage.getInvoices();
+    
+    if (search) {
+      const searchLower = search.toLowerCase();
+      invoices = invoices.filter((inv: any) => 
+        inv.noInvoice?.toLowerCase().includes(searchLower) ||
+        inv.transaction?.snapshotNamaNasabah?.toLowerCase().includes(searchLower) ||
+        inv.transaction?.noKwitansi?.toLowerCase().includes(searchLower)
+      );
+    }
+    
+    if (status) {
+      invoices = invoices.filter((inv: any) => inv.status === status);
+    }
+    
     res.json(invoices);
   });
 

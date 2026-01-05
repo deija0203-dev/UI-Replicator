@@ -1,11 +1,19 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
 
-export function useInvoices() {
+interface InvoiceQueryParams {
+  search?: string;
+  status?: string;
+}
+
+export function useInvoices(params?: InvoiceQueryParams) {
   return useQuery({
-    queryKey: [api.invoices.list.path],
+    queryKey: [api.invoices.list.path, params],
     queryFn: async () => {
-      const res = await fetch(api.invoices.list.path);
+      const url = new URL(api.invoices.list.path, window.location.origin);
+      if (params?.search) url.searchParams.append("search", params.search);
+      if (params?.status && params.status !== "all") url.searchParams.append("status", params.status);
+      const res = await fetch(url.toString());
       if (!res.ok) throw new Error("Failed to fetch invoices");
       return res.json();
     },

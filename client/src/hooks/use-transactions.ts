@@ -5,6 +5,7 @@ import type { InsertTransaction } from "@shared/schema";
 interface TransactionQueryParams {
   status?: string;
   search?: string;
+  jenisKwitansi?: string;
 }
 
 export function useTransactions(params?: TransactionQueryParams) {
@@ -12,8 +13,9 @@ export function useTransactions(params?: TransactionQueryParams) {
     queryKey: [api.transactions.list.path, params],
     queryFn: async () => {
       const url = new URL(api.transactions.list.path, window.location.origin);
-      if (params?.status) url.searchParams.append("status", params.status);
+      if (params?.status && params.status !== "all") url.searchParams.append("status", params.status);
       if (params?.search) url.searchParams.append("search", params.search);
+      if (params?.jenisKwitansi && params.jenisKwitansi !== "all") url.searchParams.append("jenisKwitansi", params.jenisKwitansi);
       
       const res = await fetch(url.toString());
       if (!res.ok) throw new Error("Failed to fetch transactions");

@@ -3,8 +3,10 @@ import { useInvoices, useSettleInvoice } from "@/hooks/use-invoices";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { FilterBar, type FilterConfig } from "@/components/ui/FilterBar";
 import { Link } from "wouter";
 import { format } from "date-fns";
+import { useState } from "react";
 import { Plus, Eye, MoreHorizontal, CheckCircle, Printer } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -17,9 +19,30 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export default function InvoicesList() {
-  const { data: invoices, isLoading } = useInvoices();
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  
+  const { data: invoices, isLoading } = useInvoices({ search, status });
   const settleMutation = useSettleInvoice();
   const { toast } = useToast();
+  
+  const filters: FilterConfig[] = [
+    {
+      key: "status",
+      label: "Status",
+      value: status,
+      onChange: setStatus,
+      options: [
+        { value: "TERBIT", label: "Terbit" },
+        { value: "LUNAS", label: "Lunas" },
+      ],
+    },
+  ];
+
+  const clearFilters = () => {
+    setSearch("");
+    setStatus("all");
+  };
 
   const handleSettle = async (inv: any) => {
     const sisa = inv.sisa || 0;
@@ -72,7 +95,17 @@ export default function InvoicesList() {
         </Link>
       </div>
 
-      <div className="bg-card rounded-xl border border-border shadow-sm p-0 overflow-hidden">
+      <div className="bg-card rounded-xl border border-border shadow-sm p-4">
+        <div className="mb-6">
+          <FilterBar
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder="Cari no invoice, nasabah, atau no kwitansi..."
+            filters={filters}
+            onClearAll={clearFilters}
+          />
+        </div>
+        
         {isLoading ? (
           <div className="p-8 text-center">Loading...</div>
         ) : (

@@ -2,6 +2,7 @@ import { Layout } from "@/components/layout/Layout";
 import { useClients, useCreateClient, useDeleteClient } from "@/hooks/use-clients";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FilterBar } from "@/components/ui/FilterBar";
 import {
   Dialog,
   DialogContent,
@@ -20,7 +21,7 @@ import {
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertClientSchema, type InsertClient } from "@shared/schema";
-import { Plus, Trash2, Search } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -133,16 +134,12 @@ export default function MasterClients() {
         </Dialog>
       </div>
 
-      <div className="flex gap-2 mb-4">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input 
-            placeholder="Cari nama..." 
-            className="pl-9"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
+      <div className="mb-4">
+        <FilterBar
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Cari nama nasabah atau STNK..."
+        />
       </div>
 
       <div className="border rounded-lg bg-card">

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { FilterBar, type FilterConfig } from "@/components/ui/FilterBar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -227,10 +228,53 @@ export default function UserManagement() {
   const { toast } = useToast();
   const [createOpen, setCreateOpen] = useState(false);
   const [editUser, setEditUser] = useState<SafeUser | null>(null);
+  const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState("all");
+  const [activeFilter, setActiveFilter] = useState("all");
 
   const { data: users, isLoading } = useQuery<SafeUser[]>({
     queryKey: ["/api/users"],
   });
+
+  const filteredUsers = users?.filter(user => {
+    const matchesSearch = search === "" || 
+      user.nama.toLowerCase().includes(search.toLowerCase()) ||
+      user.username.toLowerCase().includes(search.toLowerCase());
+    const matchesRole = roleFilter === "all" || user.role === roleFilter;
+    const matchesActive = activeFilter === "all" || 
+      (activeFilter === "true" && user.active) ||
+      (activeFilter === "false" && !user.active);
+    return matchesSearch && matchesRole && matchesActive;
+  });
+
+  const filters: FilterConfig[] = [
+    {
+      key: "role",
+      label: "Role",
+      value: roleFilter,
+      onChange: setRoleFilter,
+      options: [
+        { value: "ADMIN", label: "Admin" },
+        { value: "USER", label: "User" },
+      ],
+    },
+    {
+      key: "active",
+      label: "Status",
+      value: activeFilter,
+      onChange: setActiveFilter,
+      options: [
+        { value: "true", label: "Aktif" },
+        { value: "false", label: "Nonaktif" },
+      ],
+    },
+  ];
+
+  const clearFilters = () => {
+    setSearch("");
+    setRoleFilter("all");
+    setActiveFilter("all");
+  };
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
@@ -247,7 +291,7 @@ export default function UserManagement() {
 
   return (
     <Layout>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-6 gap-2 flex-wrap">
         <div className="flex items-center gap-2">
           <Users className="h-6 w-6" />
           <h1 className="text-2xl font-bold">Manajemen User</h1>
@@ -256,6 +300,16 @@ export default function UserManagement() {
           <Plus className="h-4 w-4 mr-2" />
           Tambah User
         </Button>
+      </div>
+
+      <div className="mb-4">
+        <FilterBar
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Cari nama atau username..."
+          filters={filters}
+          onClearAll={clearFilters}
+        />
       </div>
 
       {isLoading ? (
@@ -279,7 +333,7 @@ export default function UserManagement() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {users.map((user) => (
+              {filteredUsers?.map((user) => (
                 <TableRow key={user.id} data-testid={`row-user-${user.id}`}>
                   <TableCell className="font-medium">{user.nama}</TableCell>
                   <TableCell className="font-mono">{user.username}</TableCell>
