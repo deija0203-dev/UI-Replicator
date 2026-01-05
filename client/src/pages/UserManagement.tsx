@@ -119,7 +119,7 @@ function EditUserDialog({ user, open, onOpenChange }: { user: SafeUser; open: bo
   const [active, setActive] = useState(user.active);
 
   const updateMutation = useMutation({
-    mutationFn: async (data: any) => {
+    mutationFn: async (data: { username: string; nama: string; role: string; active: boolean; password?: string }) => {
       const res = await apiRequest("PUT", `/api/users/${user.id}`, data);
       return res.json();
     },
@@ -134,8 +134,15 @@ function EditUserDialog({ user, open, onOpenChange }: { user: SafeUser; open: bo
   });
 
   function handleSubmit() {
-    const data: any = { username, nama, role, active };
-    if (password) data.password = password;
+    const data: { username: string; nama: string; role: string; active: boolean; password?: string } = { 
+      username, 
+      nama, 
+      role, 
+      active 
+    };
+    if (password && password.length >= 6) {
+      data.password = password;
+    }
     updateMutation.mutate(data);
   }
 

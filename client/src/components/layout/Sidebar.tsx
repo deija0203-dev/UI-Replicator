@@ -11,7 +11,8 @@ import {
   FileBarChart,
   ClipboardList,
   LogOut,
-  UserCog
+  UserCog,
+  Loader2
 } from "lucide-react";
 
 const navigation = [
@@ -27,7 +28,15 @@ const navigation = [
 
 export function Sidebar() {
   const [location, setLocation] = useLocation();
-  const { user, isAdmin, logout } = useAuth();
+  const { user, isAdmin, isLoading, logout } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen flex-col justify-center items-center border-r bg-card w-64 fixed left-0 top-0 z-40">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   async function handleLogout() {
     await logout();
