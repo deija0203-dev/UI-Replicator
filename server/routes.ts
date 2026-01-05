@@ -1,14 +1,196 @@
 
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import type { Server } from "http";
 import { storage } from "./storage";
 import { api, bulkPaymentSchema, generateInvoiceSchema } from "@shared/routes";
 import { z } from "zod";
 
+// Auth middleware
+function ensureAuthenticated(req: Request, res: Response, next: NextFunction) {
+  if (req.session.userId) {
+    return next();
+  }
+  res.status(401).json({ message: "Unauthorized" });
+}
+
+function requireRole(role: "ADMIN" | "USER") {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (req.session.role === role || req.session.role === "ADMIN") {
+      return next();
+    }
+    res.status(403).json({ message: "Forbidden" });
+  };
+}
+
+// Validation schemas
+const loginSchema = z.object({
+  username: z.string().min(1),
+  password: z.string().min(1),
+});
+
+const createUserSchema = z.object({
+  username: z.string().min(3),
+  password: z.string().min(6),
+  nama: z.string().min(1),
+  role: z.enum(["ADMIN", "USER"]).default("USER"),
+  active: z.boolean().default(true),
+});
+
+const updateUserSchema = z.object({
+  username: z.string().min(3).optional(),
+  password: z.string().min(6).optional(),
+  nama: z.string().min(1).optional(),
+  role: z.enum(["ADMIN", "USER"]).optional(),
+  active: z.boolean().optional(),
+});
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+
+  // ========== AUTH ROUTES ==========
+  
+  // Login
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const { username, password } = loginSchema.parse(req.body);
+      const user = await storage.getUserByUsername(username);
+      
+      if (!user || !user.active) {
+        return res.status(401).json({ message: "Username atau password salah" });
+      }
+      
+      const isValid = await storage.validatePassword(user, password);
+      if (!isValid) {
+        return res.status(401).json({ message: "Username atau password salah" });
+      }
+      
+      req.session.userId = user.id;
+      req.session.role = user.role;
+      
+      const { passwordHash, ...safeUser } = user;
+      res.json(safeUser);
+    } catch (e) {
+      res.status(400).json({ message: "Invalid input" });
+    }
+  });
+
+  // Logout
+  app.post("/api/auth/logout", (req, res) => {
+    req.session.destroy((err) => {
+      if (err) {
+        return res.status(500).json({ message: "Logout failed" });
+      }
+      res.clearCookie("connect.sid");
+      res.json({ message: "Logged out" });
+    });
+  });
+
+  // Get current user
+  app.get("/api/auth/me", async (req, res) => {
+    if (!req.session.userId) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    
+    const user = await storage.getUser(req.session.userId);
+    if (!user) {
+      req.session.destroy(() => {});
+      return res.status(401).json({ message: "User not found" });
+    }
+    
+    res.json(user);
+  });
+
+  // ========== USER MANAGEMENT ROUTES (Admin only) ==========
+  
+  // Get all users
+  app.get("/api/users", ensureAuthenticated, requireRole("ADMIN"), async (req, res) => {
+    const users = await storage.getUsers();
+    res.json(users);
+  });
+
+  // Get single user
+  app.get("/api/users/:id", ensureAuthenticated, requireRole("ADMIN"), async (req, res) => {
+    const id = Number(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+    
+    const user = await storage.getUser(id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    
+    res.json(user);
+  });
+
+  // Create user
+  app.post("/api/users", ensureAuthenticated, requireRole("ADMIN"), async (req, res) => {
+    try {
+      const input = createUserSchema.parse(req.body);
+      
+      // Check if username already exists
+      const existing = await storage.getUserByUsername(input.username);
+      if (existing) {
+        return res.status(400).json({ message: "Username sudah digunakan" });
+      }
+      
+      const user = await storage.createUser(input);
+      res.status(201).json(user);
+    } catch (e) {
+      console.error(e);
+      res.status(400).json({ message: "Invalid input" });
+    }
+  });
+
+  // Update user
+  app.put("/api/users/:id", ensureAuthenticated, requireRole("ADMIN"), async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+      
+      const input = updateUserSchema.parse(req.body);
+      
+      // Check if username already exists (if changing)
+      if (input.username) {
+        const existing = await storage.getUserByUsername(input.username);
+        if (existing && existing.id !== id) {
+          return res.status(400).json({ message: "Username sudah digunakan" });
+        }
+      }
+      
+      const user = await storage.updateUser(id, input);
+      res.json(user);
+    } catch (e) {
+      console.error(e);
+      res.status(400).json({ message: "Invalid input" });
+    }
+  });
+
+  // Delete user
+  app.delete("/api/users/:id", ensureAuthenticated, requireRole("ADMIN"), async (req, res) => {
+    const id = Number(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+    
+    // Prevent deleting self
+    if (req.session.userId === id) {
+      return res.status(400).json({ message: "Tidak dapat menghapus akun sendiri" });
+    }
+    
+    await storage.deleteUser(id);
+    res.status(204).send();
+  });
+
+  // ========== SEED DEFAULT ADMIN ==========
+  // Create default admin if no users exist
+  const existingUsers = await storage.getUsers();
+  if (existingUsers.length === 0) {
+    await storage.createUser({
+      username: "admin",
+      password: "admin123",
+      nama: "Administrator",
+      role: "ADMIN",
+      active: true,
+    });
+    console.log("Default admin created: username=admin, password=admin123");
+  }
 
   // Clients
   app.get(api.clients.list.path, async (req, res) => {
