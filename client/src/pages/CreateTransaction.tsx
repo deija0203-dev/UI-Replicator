@@ -28,7 +28,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Card, CardContent } from "@/components/ui/card";
 import { Check, ChevronsUpDown, Loader2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, parseCurrency } from "@/lib/utils";
 import {
   Command,
   CommandEmpty,
@@ -103,20 +103,20 @@ export default function CreateTransaction() {
   useEffect(() => {
     const values = form.getValues();
     const subtotal = 
-      (Number(values.bbnkb) || 0) +
-      (Number(values.pkbPokok) || 0) +
-      (Number(values.pkbDenda) || 0) +
-      (Number(values.swdklljPokok) || 0) +
-      (Number(values.swdklljDenda) || 0) +
-      (Number(values.admSTNK) || 0) +
-      (Number(values.admTNKB) || 0) +
-      (Number(values.pnbpNopolPilihan) || 0) +
-      (Number(values.pajakTerlambatNominal) || 0) +
-      (Number(values.biayaProses) || 0) +
-      (Number(values.biayaJasa) || 0) +
-      (Number(values.biayaLainnya) || 0);
+      parseCurrency(values.bbnkb) +
+      parseCurrency(values.pkbPokok) +
+      parseCurrency(values.pkbDenda) +
+      parseCurrency(values.swdklljPokok) +
+      parseCurrency(values.swdklljDenda) +
+      parseCurrency(values.admSTNK) +
+      parseCurrency(values.admTNKB) +
+      parseCurrency(values.pnbpNopolPilihan) +
+      parseCurrency(values.pajakTerlambatNominal) +
+      parseCurrency(values.biayaProses) +
+      parseCurrency(values.biayaJasa) +
+      parseCurrency(values.biayaLainnya);
 
-    const total = subtotal + (Number(values.pembulatan) || 0);
+    const total = subtotal + parseCurrency(values.pembulatan);
 
     form.setValue("totalEstimasi", subtotal);
     form.setValue("totalAkhir", total);
