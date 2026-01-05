@@ -104,8 +104,8 @@ export default function TransactionsList() {
             ))}
           </div>
         ) : (
-          <div className="rounded-md border">
-            <table className="w-full caption-bottom text-sm text-left">
+          <div className="rounded-md border overflow-x-auto">
+            <table className="w-full caption-bottom text-sm text-left min-w-[800px]">
               <thead className="[&_tr]:border-b bg-muted/30">
                 <tr className="border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted">
                   <th className="h-12 px-4 align-middle font-medium text-muted-foreground">No Kwitansi</th>

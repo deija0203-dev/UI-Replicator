@@ -73,9 +73,9 @@ export default function Dashboard() {
 
   return (
     <Layout>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">Dashboard Overview</h1>
-        <p className="text-muted-foreground">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-6">
+        <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">Dashboard Overview</h1>
+        <p className="text-sm text-muted-foreground">
           {format(new Date(), "EEEE, d MMMM yyyy", { locale: id })}
         </p>
       </div>

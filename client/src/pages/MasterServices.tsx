@@ -132,8 +132,8 @@ export default function MasterServices() {
         />
       </div>
 
-      <div className="border rounded-lg bg-card">
-        <table className="w-full text-sm text-left">
+      <div className="border rounded-lg bg-card overflow-x-auto">
+        <table className="w-full text-sm text-left min-w-[500px]">
           <thead className="bg-muted/30 border-b">
             <tr>
               <th className="p-4 font-medium">Nama Proses</th>

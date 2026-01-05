@@ -321,8 +321,8 @@ export default function UserManagement() {
           Belum ada user
         </div>
       ) : (
-        <div className="border rounded-lg">
-          <Table>
+        <div className="border rounded-lg overflow-x-auto">
+          <Table className="min-w-[500px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Nama</TableHead>

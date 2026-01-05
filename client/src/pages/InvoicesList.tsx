@@ -83,7 +83,7 @@ export default function InvoicesList() {
 
   return (
     <Layout>
-      <div className="flex justify-between items-center mb-6 gap-2">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Invoice</h1>
           <p className="text-muted-foreground mt-1">Kelola tagihan nasabah.</p>
@@ -109,7 +109,8 @@ export default function InvoicesList() {
         {isLoading ? (
           <div className="p-8 text-center">Loading...</div>
         ) : (
-          <table className="w-full caption-bottom text-sm text-left">
+          <div className="overflow-x-auto rounded-md border">
+          <table className="w-full caption-bottom text-sm text-left min-w-[900px]">
             <thead className="bg-muted/30 [&_tr]:border-b">
               <tr className="border-b transition-colors">
                 <th className="h-12 px-4 align-middle font-medium text-muted-foreground">No Invoice</th>
@@ -182,6 +183,7 @@ export default function InvoicesList() {
               )}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </Layout>

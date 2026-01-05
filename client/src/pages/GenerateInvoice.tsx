@@ -62,7 +62,8 @@ function EligibleTransactionsList() {
             <span className="text-sm">Transaksi harus berstatus DITERBITKAN atau DIBAYAR dan belum memiliki invoice.</span>
           </div>
         ) : (
-          <Table>
+          <div className="overflow-x-auto">
+          <Table className="min-w-[700px]">
             <TableHeader>
               <TableRow>
                 <TableHead>No Kwitansi</TableHead>
@@ -109,6 +110,7 @@ function EligibleTransactionsList() {
               ))}
             </TableBody>
           </Table>
+          </div>
         )}
       </div>
     </Layout>
