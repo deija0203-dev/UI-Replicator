@@ -1,12 +1,13 @@
 
 import { db } from "./db";
 import {
-  clients, services, transactions, invoices,
-  type InsertClient, type InsertService, type InsertTransaction, type InsertInvoice,
-  type Client, type Service, type Transaction, type Invoice,
+  clients, services, transactions, invoices, users,
+  type InsertClient, type InsertService, type InsertTransaction, type InsertInvoice, type InsertUser,
+  type Client, type Service, type Transaction, type Invoice, type User, type SafeUser,
   type TransactionWithRelations
 } from "@shared/schema";
 import { eq, desc, sql, and, gte, lte, inArray, or } from "drizzle-orm";
+import bcrypt from "bcrypt";
 
 export interface IStorage {
   // Clients
@@ -43,6 +44,15 @@ export interface IStorage {
   getDashboardStats(): Promise<any>;
   getTransactionsByMonth(month: number, year: number): Promise<TransactionWithRelations[]>;
   getOperationalReport(month: number, year: number): Promise<TransactionWithRelations[]>;
+
+  // Users
+  getUsers(): Promise<SafeUser[]>;
+  getUser(id: number): Promise<SafeUser | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
+  createUser(user: InsertUser & { password: string }): Promise<SafeUser>;
+  updateUser(id: number, user: Partial<InsertUser> & { password?: string }): Promise<SafeUser>;
+  deleteUser(id: number): Promise<void>;
+  validatePassword(user: User, password: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -267,6 +277,52 @@ export class DatabaseStorage implements IStorage {
       with: { client: true, service: true, invoice: true }
     });
     return results as TransactionWithRelations[];
+  }
+
+  // Users
+  private toSafeUser(user: User): SafeUser {
+    const { passwordHash, ...safeUser } = user;
+    return safeUser;
+  }
+
+  async getUsers(): Promise<SafeUser[]> {
+    const allUsers = await db.select().from(users).orderBy(desc(users.createdAt));
+    return allUsers.map(u => this.toSafeUser(u));
+  }
+
+  async getUser(id: number): Promise<SafeUser | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user ? this.toSafeUser(user) : undefined;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
+  }
+
+  async createUser(userData: InsertUser & { password: string }): Promise<SafeUser> {
+    const { password, ...rest } = userData;
+    const passwordHash = await bcrypt.hash(password, 10);
+    const [newUser] = await db.insert(users).values({ ...rest, passwordHash }).returning();
+    return this.toSafeUser(newUser);
+  }
+
+  async updateUser(id: number, userData: Partial<InsertUser> & { password?: string }): Promise<SafeUser> {
+    const { password, ...rest } = userData;
+    const updateData: any = { ...rest };
+    if (password) {
+      updateData.passwordHash = await bcrypt.hash(password, 10);
+    }
+    const [updated] = await db.update(users).set(updateData).where(eq(users.id, id)).returning();
+    return this.toSafeUser(updated);
+  }
+
+  async deleteUser(id: number): Promise<void> {
+    await db.delete(users).where(eq(users.id, id));
+  }
+
+  async validatePassword(user: User, password: string): Promise<boolean> {
+    return bcrypt.compare(password, user.passwordHash);
   }
 }
 

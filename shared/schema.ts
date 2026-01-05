@@ -9,8 +9,20 @@ export const transactionStatusEnum = pgEnum("transaction_status", ["DRAFT", "DIT
 export const invoiceStatusEnum = pgEnum("invoice_status", ["DRAFT", "TERBIT", "LUNAS", "BATAL"]);
 export const vehicleTypeEnum = pgEnum("vehicle_type", ["MOTOR", "MOBIL"]);
 export const paymentMethodEnum = pgEnum("payment_method", ["TRANSFER", "CASH"]);
+export const userRoleEnum = pgEnum("user_role", ["ADMIN", "USER"]);
 
 // === TABLES ===
+
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").unique().notNull(),
+  passwordHash: text("password_hash").notNull(),
+  nama: text("nama").notNull(),
+  role: userRoleEnum("role").default("USER").notNull(),
+  active: boolean("active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
 
 export const clients = pgTable("clients", {
   id: serial("id").primaryKey(),
@@ -173,6 +185,7 @@ export const insertClientSchema = createInsertSchema(clients).omit({ id: true, c
 export const insertServiceSchema = createInsertSchema(services).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertTransactionSchema = createInsertSchema(transactions).omit({ id: true, noKwitansi: true, createdAt: true, updatedAt: true });
 export const insertInvoiceSchema = createInsertSchema(invoices).omit({ id: true, noInvoice: true, createdAt: true, updatedAt: true });
+export const insertUserSchema = createInsertSchema(users).omit({ id: true, passwordHash: true, createdAt: true, updatedAt: true });
 
 // Types
 export type Client = typeof clients.$inferSelect;
@@ -183,6 +196,9 @@ export type Transaction = typeof transactions.$inferSelect;
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
 export type Invoice = typeof invoices.$inferSelect;
 export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
+export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type SafeUser = Omit<User, "passwordHash">;
 
 // Derived Types
 export type TransactionWithRelations = Transaction & { client: Client; service: Service; invoice?: Invoice };
