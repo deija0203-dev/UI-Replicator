@@ -34,7 +34,7 @@ export interface IStorage {
   bulkUpdateStatus(ids: number[], status: string): Promise<void>;
 
   // Invoices
-  getInvoices(): Promise<Invoice[]>;
+  getInvoices(): Promise<any[]>;
   getInvoice(id: number): Promise<Invoice | undefined>;
   createInvoice(invoice: InsertInvoice): Promise<Invoice>;
   getInvoiceByTransactionId(transactionId: number): Promise<Invoice | undefined>;
@@ -177,8 +177,18 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Invoices
-  async getInvoices(): Promise<Invoice[]> {
-    return await db.select().from(invoices).orderBy(desc(invoices.createdAt));
+  async getInvoices(): Promise<any[]> {
+    return await db.query.invoices.findMany({
+      orderBy: [desc(invoices.createdAt)],
+      with: {
+        transaction: {
+          with: {
+            client: true,
+            service: true,
+          }
+        }
+      }
+    });
   }
 
   async getInvoice(id: number): Promise<Invoice | undefined> {
