@@ -389,7 +389,9 @@ export async function registerRoutes(
   app.post(api.invoices.generate.path, async (req, res) => {
     try {
       const data = generateInvoiceSchema.parse(req.body);
-      const { transactionId, bpkbActual, pkbActual, swdkljActual, dendaActual, admSTNKActual, admTNKBActual, kertasGesek, legalitirCF, jasaBCC, pembayaranDiterima, dokumenKTP, dokumenBPKB, dokumenSTNK } = data;
+      const { transactionId, bpkbActual, pkbActual, swdkljActual, dendaActual, admSTNKActual, admTNKBActual, 
+              pnbpNopolPilihanActual, pajakTerlambatActual, biayaProsesActual, biayaLainnyaActual,
+              kertasGesek, legalitirCF, jasaBCC, pembayaranDiterima, dokumenKTP, dokumenBPKB, dokumenSTNK } = data;
       
       // Check if exists
       const existing = await storage.getInvoiceByTransactionId(transactionId);
@@ -407,7 +409,9 @@ export async function registerRoutes(
       
       // Calculate total realisasi from actual costs
       const totalRealisasi = (bpkbActual || 0) + (pkbActual || 0) + (swdkljActual || 0) + (dendaActual || 0) + 
-                          (admSTNKActual || 0) + (admTNKBActual || 0) + (kertasGesek || 0) + (legalitirCF || 0) + (jasaBCC || 0);
+                          (admSTNKActual || 0) + (admTNKBActual || 0) + 
+                          (pnbpNopolPilihanActual || 0) + (pajakTerlambatActual || 0) + (biayaProsesActual || 0) + (biayaLainnyaActual || 0) +
+                          (kertasGesek || 0) + (legalitirCF || 0) + (jasaBCC || 0);
       const pembayaran = pembayaranDiterima || 0;
       const sisa = totalRealisasi - pembayaran;
       
@@ -437,6 +441,10 @@ export async function registerRoutes(
         dendaActual: dendaActual || 0,
         admSTNKActual: admSTNKActual || 0,
         admTNKBActual: admTNKBActual || 0,
+        pnbpNopolPilihanActual: pnbpNopolPilihanActual || 0,
+        pajakTerlambatActual: pajakTerlambatActual || 0,
+        biayaProsesActual: biayaProsesActual || 0,
+        biayaLainnyaActual: biayaLainnyaActual || 0,
         kertasGesek: kertasGesek || 0,
         legalitirCF: legalitirCF || 0,
         jasaBCC: jasaBCC || 0,

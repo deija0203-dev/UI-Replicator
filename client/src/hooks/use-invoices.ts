@@ -54,6 +54,10 @@ export function useGenerateInvoice() {
       dendaActual?: number;
       admSTNKActual?: number;
       admTNKBActual?: number;
+      pnbpNopolPilihanActual?: number;
+      pajakTerlambatActual?: number;
+      biayaProsesActual?: number;
+      biayaLainnyaActual?: number;
       kertasGesek?: number;
       legalitirCF?: number;
       jasaBCC?: number;

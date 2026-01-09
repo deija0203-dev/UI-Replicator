@@ -127,6 +127,22 @@ export default function InvoiceDetail() {
                   <span>Rp {(invoice.admTNKBActual || 0).toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between">
+                  <span className="text-muted-foreground">PNBP Nopol:</span>
+                  <span>Rp {(invoice.pnbpNopolPilihanActual || 0).toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Pajak Terlambat:</span>
+                  <span>Rp {(invoice.pajakTerlambatActual || 0).toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Biaya Proses:</span>
+                  <span>Rp {(invoice.biayaProsesActual || 0).toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Biaya Lainnya:</span>
+                  <span>Rp {(invoice.biayaLainnyaActual || 0).toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between">
                   <span className="text-muted-foreground">Kertas Gesek:</span>
                   <span>Rp {(invoice.kertasGesek || 0).toLocaleString()}</span>
                 </div>

@@ -23,6 +23,10 @@ const generateInvoiceFormSchema = z.object({
   dendaActual: z.coerce.number().min(0).optional(),
   admSTNKActual: z.coerce.number().min(0).optional(),
   admTNKBActual: z.coerce.number().min(0).optional(),
+  pnbpNopolPilihanActual: z.coerce.number().min(0).optional(),
+  pajakTerlambatActual: z.coerce.number().min(0).optional(),
+  biayaProsesActual: z.coerce.number().min(0).optional(),
+  biayaLainnyaActual: z.coerce.number().min(0).optional(),
   kertasGesek: z.coerce.number().min(0).optional(),
   legalitirCF: z.coerce.number().min(0).optional(),
   jasaBCC: z.coerce.number().min(0).optional(),
@@ -139,6 +143,10 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
         dendaActual: (selectedTx.pkbDenda || 0) + (selectedTx.swdklljDenda || 0) || undefined,
         admSTNKActual: selectedTx.admSTNK || undefined,
         admTNKBActual: selectedTx.admTNKB || undefined,
+        pnbpNopolPilihanActual: selectedTx.pnbpNopolPilihan || undefined,
+        pajakTerlambatActual: selectedTx.pajakTerlambatNominal || undefined,
+        biayaProsesActual: selectedTx.biayaProses || undefined,
+        biayaLainnyaActual: selectedTx.biayaLainnya || undefined,
         kertasGesek: undefined,
         legalitirCF: undefined,
         jasaBCC: selectedTx.biayaJasa || undefined,
@@ -161,6 +169,10 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
     parseCurrency(form.watch("dendaActual")) +
     parseCurrency(form.watch("admSTNKActual")) +
     parseCurrency(form.watch("admTNKBActual")) +
+    parseCurrency(form.watch("pnbpNopolPilihanActual")) +
+    parseCurrency(form.watch("pajakTerlambatActual")) +
+    parseCurrency(form.watch("biayaProsesActual")) +
+    parseCurrency(form.watch("biayaLainnyaActual")) +
     parseCurrency(form.watch("kertasGesek")) +
     parseCurrency(form.watch("legalitirCF")) +
     parseCurrency(form.watch("jasaBCC"));
@@ -181,6 +193,10 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
         dendaActual: values.dendaActual,
         admSTNKActual: values.admSTNKActual,
         admTNKBActual: values.admTNKBActual,
+        pnbpNopolPilihanActual: values.pnbpNopolPilihanActual,
+        pajakTerlambatActual: values.pajakTerlambatActual,
+        biayaProsesActual: values.biayaProsesActual,
+        biayaLainnyaActual: values.biayaLainnyaActual,
         kertasGesek: values.kertasGesek,
         legalitirCF: values.legalitirCF,
         jasaBCC: values.jasaBCC,
@@ -354,6 +370,58 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
                           <FormLabel>ADM TNKB</FormLabel>
                           <FormControl>
                             <Input type="number" placeholder="Masukkan nominal" {...field} data-testid="input-adm-tnkb" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="pnbpNopolPilihanActual"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>PNBP Nopol Pilihan</FormLabel>
+                          <FormControl>
+                            <Input type="number" placeholder="Masukkan nominal" {...field} data-testid="input-pnbp-nopol" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="pajakTerlambatActual"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Pajak Terlambat</FormLabel>
+                          <FormControl>
+                            <Input type="number" placeholder="Masukkan nominal" {...field} data-testid="input-pajak-terlambat" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="biayaProsesActual"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Biaya Proses</FormLabel>
+                          <FormControl>
+                            <Input type="number" placeholder="Masukkan nominal" {...field} data-testid="input-biaya-proses" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="biayaLainnyaActual"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Biaya Lainnya</FormLabel>
+                          <FormControl>
+                            <Input type="number" placeholder="Masukkan nominal" {...field} data-testid="input-biaya-lainnya" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -563,8 +631,24 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
                 <span className="font-mono">Rp {(selectedTx?.admTNKB || 0).toLocaleString()}</span>
               </div>
               <div className="flex justify-between">
+                <span className="text-muted-foreground">PNBP Nopol:</span>
+                <span className="font-mono">Rp {(selectedTx?.pnbpNopolPilihan || 0).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Pajak Terlambat:</span>
+                <span className="font-mono">Rp {(selectedTx?.pajakTerlambatNominal || 0).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Biaya Proses:</span>
+                <span className="font-mono">Rp {(selectedTx?.biayaProses || 0).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
                 <span className="text-muted-foreground">Biaya Jasa:</span>
                 <span className="font-mono">Rp {(selectedTx?.biayaJasa || 0).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Biaya Lainnya:</span>
+                <span className="font-mono">Rp {(selectedTx?.biayaLainnya || 0).toLocaleString()}</span>
               </div>
               <hr className="my-2" />
               <div className="flex justify-between font-semibold">
@@ -605,6 +689,22 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
               <div className="flex justify-between">
                 <span className="text-muted-foreground">ADM TNKB:</span>
                 <span className="font-mono">Rp {parseCurrency(form.watch("admTNKBActual")).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">PNBP Nopol:</span>
+                <span className="font-mono">Rp {parseCurrency(form.watch("pnbpNopolPilihanActual")).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Pajak Terlambat:</span>
+                <span className="font-mono">Rp {parseCurrency(form.watch("pajakTerlambatActual")).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Biaya Proses:</span>
+                <span className="font-mono">Rp {parseCurrency(form.watch("biayaProsesActual")).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Biaya Lainnya:</span>
+                <span className="font-mono">Rp {parseCurrency(form.watch("biayaLainnyaActual")).toLocaleString()}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Kertas Gesek:</span>
