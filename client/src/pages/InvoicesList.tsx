@@ -45,10 +45,10 @@ export default function InvoicesList() {
   };
 
   const handleSettle = async (inv: any) => {
-    const sisa = inv.sisa || 0;
-    const action = sisa > 0 ? "menambahkan kekurangan" : "mengembalikan kelebihan";
+    const selisih = inv.selisih || 0;
+    const action = selisih > 0 ? "menambahkan kekurangan" : "mengembalikan kelebihan";
     
-    if (confirm(`Konfirmasi ${action} sebesar Rp ${Math.abs(sisa).toLocaleString()}?`)) {
+    if (confirm(`Konfirmasi ${action} sebesar Rp ${Math.abs(selisih).toLocaleString()}?`)) {
       try {
         await settleMutation.mutateAsync({ id: inv.id });
         toast({
@@ -66,18 +66,18 @@ export default function InvoicesList() {
   };
 
   const getSelisihBadge = (inv: any) => {
-    const sisa = inv.sisa || 0;
+    const selisih = inv.selisih || 0;
     
     if (inv.selisihSelesai) {
       return <Badge variant="default" className="bg-green-600">Selesai</Badge>;
     }
     
-    if (sisa === 0) {
-      return <Badge variant="default" className="bg-green-600">Lunas</Badge>;
-    } else if (sisa > 0) {
-      return <Badge variant="destructive">Kurang Rp {sisa.toLocaleString()}</Badge>;
+    if (selisih === 0) {
+      return <Badge variant="default" className="bg-green-600">Pas</Badge>;
+    } else if (selisih > 0) {
+      return <Badge variant="destructive">Kurang Rp {selisih.toLocaleString()}</Badge>;
     } else {
-      return <Badge variant="secondary" className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">Lebih Rp {Math.abs(sisa).toLocaleString()}</Badge>;
+      return <Badge variant="secondary" className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">Lebih Rp {Math.abs(selisih).toLocaleString()}</Badge>;
     }
   };
 
@@ -162,7 +162,7 @@ export default function InvoicesList() {
                               <Printer className="mr-2 h-4 w-4" /> Cetak
                             </Link>
                           </DropdownMenuItem>
-                          {!inv.selisihSelesai && (inv.sisa || 0) !== 0 && (
+                          {!inv.selisihSelesai && (inv.selisih || 0) !== 0 && (
                             <>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem 
@@ -171,7 +171,7 @@ export default function InvoicesList() {
                                 data-testid={`button-settle-${inv.id}`}
                               >
                                 <CheckCircle className="mr-2 h-4 w-4" />
-                                {(inv.sisa || 0) > 0 ? "Tandai Sudah Ditambahkan" : "Tandai Sudah Dikembalikan"}
+                                {(inv.selisih || 0) > 0 ? "Tandai Sudah Ditambahkan" : "Tandai Sudah Dikembalikan"}
                               </DropdownMenuItem>
                             </>
                           )}
