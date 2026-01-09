@@ -7,6 +7,7 @@ import { z } from "zod";
 // === ENUMS ===
 export const transactionStatusEnum = pgEnum("transaction_status", ["DRAFT", "DITERBITKAN", "DIBAYAR", "VOID"]);
 export const invoiceStatusEnum = pgEnum("invoice_status", ["DRAFT", "TERBIT", "LUNAS", "BATAL"]);
+export const selisihTypeEnum = pgEnum("selisih_type", ["KURANG_BAYAR", "LEBIH_BAYAR", "LUNAS"]);
 export const vehicleTypeEnum = pgEnum("vehicle_type", ["MOTOR", "MOBIL"]);
 export const paymentMethodEnum = pgEnum("payment_method", ["TRANSFER", "CASH"]);
 export const userRoleEnum = pgEnum("user_role", ["ADMIN", "USER"]);
@@ -115,6 +116,16 @@ export const invoices = pgTable("invoices", {
   sisa: integer("sisa").default(0),
   status: invoiceStatusEnum("status").default("DRAFT"),
   tanggalInvoice: timestamp("tanggal_invoice").defaultNow(),
+  
+  // Estimasi dari transaksi (snapshot saat invoice dibuat)
+  totalEstimasi: integer("total_estimasi").default(0),
+  
+  // Total realisasi (total aktual dari invoice)
+  totalRealisasi: integer("total_realisasi").default(0),
+  
+  // Selisih = totalRealisasi - totalEstimasi
+  selisih: integer("selisih").default(0),
+  selisihType: selisihTypeEnum("selisih_type").default("LUNAS"),
   
   // Cost breakdown (matching TANDA TERIMA format)
   bpkbActual: integer("bpkb_actual").default(0),
