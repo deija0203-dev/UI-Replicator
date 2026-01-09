@@ -3,6 +3,7 @@ import { useInvoice } from "@/hooks/use-invoices";
 import { useLocation, useRoute } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ArrowLeft, Download, Printer } from "lucide-react";
 import { format } from "date-fns";
@@ -99,32 +100,48 @@ export default function InvoiceDetail() {
           {/* Rincian Biaya Aktual */}
           <Card>
             <CardContent className="pt-6">
-              <h3 className="font-semibold mb-4">Rincian Biaya Aktual</h3>
+              <h3 className="font-semibold mb-4">Rincian Biaya Realisasi</h3>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Biaya Jasa:</span>
-                  <span>Rp {invoice.biayaJasaActual.toLocaleString()}</span>
+                  <span className="text-muted-foreground">BPKB:</span>
+                  <span>Rp {(invoice.bpkbActual || 0).toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Pajak:</span>
-                  <span>Rp {invoice.pajakActual.toLocaleString()}</span>
+                  <span className="text-muted-foreground">PKB:</span>
+                  <span>Rp {(invoice.pkbActual || 0).toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">SWDKLJ:</span>
-                  <span>Rp {invoice.swdkljActual.toLocaleString()}</span>
+                  <span className="text-muted-foreground">SWDKLLJ:</span>
+                  <span>Rp {(invoice.swdkljActual || 0).toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Tunggakan:</span>
-                  <span>Rp {invoice.tunggakanActual.toLocaleString()}</span>
+                  <span className="text-muted-foreground">Denda:</span>
+                  <span>Rp {(invoice.dendaActual || 0).toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Biaya Tambahan:</span>
-                  <span>Rp {invoice.biayaTambahanActual.toLocaleString()}</span>
+                  <span className="text-muted-foreground">ADM STNK:</span>
+                  <span>Rp {(invoice.admSTNKActual || 0).toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">ADM TNKB:</span>
+                  <span>Rp {(invoice.admTNKBActual || 0).toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Kertas Gesek:</span>
+                  <span>Rp {(invoice.kertasGesek || 0).toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Legalitir CF:</span>
+                  <span>Rp {(invoice.legalitirCF || 0).toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Jasa BCC:</span>
+                  <span>Rp {(invoice.jasaBCC || 0).toLocaleString()}</span>
                 </div>
                 <hr className="my-2" />
                 <div className="flex justify-between font-semibold">
-                  <span>Subtotal:</span>
-                  <span>Rp {invoice.totalInvoice.toLocaleString()}</span>
+                  <span>Total Realisasi:</span>
+                  <span>Rp {(invoice.totalRealisasi || invoice.totalInvoice || 0).toLocaleString()}</span>
                 </div>
               </div>
             </CardContent>
@@ -153,7 +170,7 @@ export default function InvoiceDetail() {
         </div>
 
         {/* Sidebar Summary */}
-        <div className="space-y-6">
+        <div className="space-y-4">
           <Card className="border-primary/20 bg-primary/5">
             <CardContent className="pt-6">
               <h3 className="font-semibold mb-4">Summary Pembayaran</h3>
@@ -164,20 +181,110 @@ export default function InvoiceDetail() {
                 </div>
                 <div className="flex justify-between font-semibold">
                   <span>Total Invoice:</span>
-                  <span>Rp {invoice.totalInvoice.toLocaleString()}</span>
+                  <span>Rp {(invoice.totalInvoice || 0).toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between text-blue-600">
                   <span>Pembayaran:</span>
-                  <span>Rp {invoice.pembayaran.toLocaleString()}</span>
+                  <span>Rp {(invoice.pembayaran || 0).toLocaleString()}</span>
                 </div>
                 <hr className="my-2" />
-                <div className={`flex justify-between font-bold text-lg ${invoice.sisa > 0 ? "text-orange-600" : "text-green-600"}`}>
-                  <span>{invoice.sisa > 0 ? "Sisa:" : "Lebih:"}</span>
-                  <span>Rp {Math.abs(invoice.sisa).toLocaleString()}</span>
+                <div className={`flex justify-between font-bold text-lg ${(invoice.sisa || 0) > 0 ? "text-orange-600" : "text-green-600"}`}>
+                  <span>{(invoice.sisa || 0) > 0 ? "Sisa Bayar:" : "Lunas"}</span>
+                  <span>Rp {Math.abs(invoice.sisa || 0).toLocaleString()}</span>
                 </div>
               </div>
             </CardContent>
           </Card>
+
+          {/* Selisih Card */}
+          <Card className={
+            invoice.selisihType === "KURANG_BAYAR" 
+              ? "border-orange-200 bg-orange-50 dark:bg-orange-950/20 dark:border-orange-800" 
+              : invoice.selisihType === "LEBIH_BAYAR"
+              ? "border-blue-200 bg-blue-50 dark:bg-blue-950/20 dark:border-blue-800"
+              : "border-green-200 bg-green-50 dark:bg-green-950/20 dark:border-green-800"
+          }>
+            <CardContent className="pt-6">
+              <h3 className="font-semibold mb-4">Selisih Biaya</h3>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Total Estimasi:</span>
+                  <span>Rp {(invoice.totalEstimasi || 0).toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Total Realisasi:</span>
+                  <span>Rp {(invoice.totalRealisasi || invoice.totalInvoice || 0).toLocaleString()}</span>
+                </div>
+                <hr className="my-2" />
+                <div className="flex justify-between font-semibold">
+                  <span>Selisih:</span>
+                  <span className={
+                    invoice.selisihType === "KURANG_BAYAR" 
+                      ? "text-orange-600" 
+                      : invoice.selisihType === "LEBIH_BAYAR"
+                      ? "text-blue-600"
+                      : "text-green-600"
+                  }>
+                    {(invoice.selisih || 0) > 0 ? "+" : ""}{(invoice.selisih || 0).toLocaleString()}
+                  </span>
+                </div>
+                <div className="mt-2">
+                  <Badge 
+                    variant="secondary"
+                    className={
+                      invoice.selisihType === "KURANG_BAYAR" 
+                        ? "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200" 
+                        : invoice.selisihType === "LEBIH_BAYAR"
+                        ? "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
+                        : "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+                    }
+                    data-testid="badge-selisih-type"
+                  >
+                    {invoice.selisihType === "KURANG_BAYAR" 
+                      ? "Kurang Bayar" 
+                      : invoice.selisihType === "LEBIH_BAYAR"
+                      ? "Lebih Bayar"
+                      : "Lunas"}
+                  </Badge>
+                </div>
+                {invoice.selisihType === "KURANG_BAYAR" && (
+                  <p className="text-xs text-orange-600 mt-2">Nasabah harus membayar tambahan</p>
+                )}
+                {invoice.selisihType === "LEBIH_BAYAR" && (
+                  <p className="text-xs text-blue-600 mt-2">Kelebihan bayar dikembalikan ke nasabah</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Dokumen */}
+          {(invoice.dokumenKTP || invoice.dokumenBPKB || invoice.dokumenSTNK) && (
+            <Card>
+              <CardContent className="pt-6">
+                <h3 className="font-semibold mb-4">Dokumen</h3>
+                <div className="space-y-2 text-sm">
+                  {invoice.dokumenKTP && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">KTP:</span>
+                      <span>{invoice.dokumenKTP}</span>
+                    </div>
+                  )}
+                  {invoice.dokumenBPKB && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">BPKB:</span>
+                      <span>{invoice.dokumenBPKB}</span>
+                    </div>
+                  )}
+                  {invoice.dokumenSTNK && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">STNK:</span>
+                      <span>{invoice.dokumenSTNK}</span>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
     </Layout>

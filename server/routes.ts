@@ -402,19 +402,35 @@ export async function registerRoutes(
          return res.status(404).json({ message: "Transaction not found" });
       }
 
-      // Calculate total invoice from actual costs
-      const actualTotal = (bpkbActual || 0) + (pkbActual || 0) + (swdkljActual || 0) + (dendaActual || 0) + 
+      // Get total estimasi from transaction
+      const totalEstimasi = transaction.totalAkhir || 0;
+      
+      // Calculate total realisasi from actual costs
+      const totalRealisasi = (bpkbActual || 0) + (pkbActual || 0) + (swdkljActual || 0) + (dendaActual || 0) + 
                           (admSTNKActual || 0) + (admTNKBActual || 0) + (kertasGesek || 0) + (legalitirCF || 0) + (jasaBCC || 0);
       const pembayaran = pembayaranDiterima || 0;
-      const sisa = actualTotal - pembayaran;
+      const sisa = totalRealisasi - pembayaran;
+      
+      // Calculate selisih (difference between actual and estimated)
+      const selisih = totalRealisasi - totalEstimasi;
+      let selisihType: "KURANG_BAYAR" | "LEBIH_BAYAR" | "LUNAS" = "LUNAS";
+      if (selisih > 0) {
+        selisihType = "KURANG_BAYAR"; // Nasabah kurang bayar, harus tambah bayar
+      } else if (selisih < 0) {
+        selisihType = "LEBIH_BAYAR"; // Nasabah lebih bayar, kita harus kembalikan
+      }
 
       const invoice = await storage.createInvoice({
         transactionId,
-        totalInvoice: actualTotal,
+        totalInvoice: totalRealisasi,
         pembayaran,
         sisa,
-        status: pembayaran >= actualTotal ? "LUNAS" : "TERBIT",
+        status: pembayaran >= totalRealisasi ? "LUNAS" : "TERBIT",
         tanggalInvoice: new Date(),
+        totalEstimasi,
+        totalRealisasi,
+        selisih,
+        selisihType,
         bpkbActual: bpkbActual || 0,
         pkbActual: pkbActual || 0,
         swdkljActual: swdkljActual || 0,

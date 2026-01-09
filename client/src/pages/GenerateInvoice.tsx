@@ -150,7 +150,11 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
     }
   }, [selectedTx, form]);
 
-  const totalCost =
+  // Estimasi dari transaksi
+  const totalEstimasi = selectedTx?.totalAkhir || 0;
+  
+  // Total realisasi (aktual dari form)
+  const totalRealisasi =
     parseCurrency(form.watch("bpkbActual")) +
     parseCurrency(form.watch("pkbActual")) +
     parseCurrency(form.watch("swdkljActual")) +
@@ -161,7 +165,11 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
     parseCurrency(form.watch("legalitirCF")) +
     parseCurrency(form.watch("jasaBCC"));
   const pembayaranDiterima = parseCurrency(form.watch("pembayaranDiterima"));
-  const sisa = totalCost - pembayaranDiterima;
+  const sisa = totalRealisasi - pembayaranDiterima;
+  
+  // Selisih antara realisasi dan estimasi
+  const selisih = totalRealisasi - totalEstimasi;
+  const selisihType = selisih > 0 ? "KURANG_BAYAR" : selisih < 0 ? "LEBIH_BAYAR" : "LUNAS";
 
   async function onSubmit(values: GenerateInvoiceForm) {
     try {
@@ -521,62 +529,167 @@ function GenerateInvoiceForm({ transactionId }: { transactionId: number }) {
           </div>
         </div>
 
-        <div className="bg-card border border-border rounded-lg p-6 h-fit">
-          <h3 className="font-semibold mb-4">Summary Tanda Terima</h3>
-          <div className="space-y-2 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">BPKB:</span>
-              <span className="font-mono">Rp {parseCurrency(form.watch("bpkbActual")).toLocaleString()}</span>
+        <div className="space-y-4">
+          {/* Estimasi dari Transaksi */}
+          <div className="bg-muted/50 border border-border rounded-lg p-4">
+            <h3 className="font-semibold mb-3 text-sm text-muted-foreground">Estimasi dari Transaksi</h3>
+            <div className="space-y-1 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">BBNKB:</span>
+                <span className="font-mono">Rp {(selectedTx?.bbnkb || 0).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">PKB Pokok:</span>
+                <span className="font-mono">Rp {(selectedTx?.pkbPokok || 0).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">SWDKLLJ Pokok:</span>
+                <span className="font-mono">Rp {(selectedTx?.swdklljPokok || 0).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">PKB Denda:</span>
+                <span className="font-mono">Rp {(selectedTx?.pkbDenda || 0).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">SWDKLLJ Denda:</span>
+                <span className="font-mono">Rp {(selectedTx?.swdklljDenda || 0).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">ADM STNK:</span>
+                <span className="font-mono">Rp {(selectedTx?.admSTNK || 0).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">ADM TNKB:</span>
+                <span className="font-mono">Rp {(selectedTx?.admTNKB || 0).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Biaya Jasa:</span>
+                <span className="font-mono">Rp {(selectedTx?.biayaJasa || 0).toLocaleString()}</span>
+              </div>
+              <hr className="my-2" />
+              <div className="flex justify-between font-semibold">
+                <span>Total Estimasi:</span>
+                <span className="font-mono">Rp {totalEstimasi.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between text-blue-600">
+                <span>DP Diterima:</span>
+                <span className="font-mono">Rp {(selectedTx?.dpAmount || 0).toLocaleString()}</span>
+              </div>
             </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">PKB:</span>
-              <span className="font-mono">Rp {parseCurrency(form.watch("pkbActual")).toLocaleString()}</span>
+          </div>
+
+          {/* Summary Realisasi */}
+          <div className="bg-card border border-border rounded-lg p-4">
+            <h3 className="font-semibold mb-3">Realisasi Invoice</h3>
+            <div className="space-y-1 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">BPKB:</span>
+                <span className="font-mono">Rp {parseCurrency(form.watch("bpkbActual")).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">PKB:</span>
+                <span className="font-mono">Rp {parseCurrency(form.watch("pkbActual")).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">SWDKLLJ:</span>
+                <span className="font-mono">Rp {parseCurrency(form.watch("swdkljActual")).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Denda:</span>
+                <span className="font-mono">Rp {parseCurrency(form.watch("dendaActual")).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">ADM STNK:</span>
+                <span className="font-mono">Rp {parseCurrency(form.watch("admSTNKActual")).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">ADM TNKB:</span>
+                <span className="font-mono">Rp {parseCurrency(form.watch("admTNKBActual")).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Kertas Gesek:</span>
+                <span className="font-mono">Rp {parseCurrency(form.watch("kertasGesek")).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Legalitir CF:</span>
+                <span className="font-mono">Rp {parseCurrency(form.watch("legalitirCF")).toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Jasa BCC:</span>
+                <span className="font-mono">Rp {parseCurrency(form.watch("jasaBCC")).toLocaleString()}</span>
+              </div>
+              <hr className="my-2" />
+              <div className="flex justify-between font-semibold">
+                <span>Total Realisasi:</span>
+                <span className="font-mono">Rp {totalRealisasi.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between text-blue-600">
+                <span>Pembayaran:</span>
+                <span className="font-mono">Rp {pembayaranDiterima.toLocaleString()}</span>
+              </div>
+              <div className={`flex justify-between font-semibold ${sisa > 0 ? "text-orange-600" : "text-green-600"}`}>
+                <span>Sisa Bayar:</span>
+                <span className="font-mono">Rp {sisa.toLocaleString()}</span>
+              </div>
             </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">SWDKLLJ:</span>
-              <span className="font-mono">Rp {parseCurrency(form.watch("swdkljActual")).toLocaleString()}</span>
+          </div>
+
+          {/* Selisih Card */}
+          <div className={`border rounded-lg p-4 ${
+            selisihType === "KURANG_BAYAR" 
+              ? "bg-orange-50 border-orange-200 dark:bg-orange-950/20 dark:border-orange-800" 
+              : selisihType === "LEBIH_BAYAR"
+              ? "bg-blue-50 border-blue-200 dark:bg-blue-950/20 dark:border-blue-800"
+              : "bg-green-50 border-green-200 dark:bg-green-950/20 dark:border-green-800"
+          }`}>
+            <h3 className="font-semibold mb-3">Selisih Biaya</h3>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span>Total Estimasi:</span>
+                <span className="font-mono">Rp {totalEstimasi.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Total Realisasi:</span>
+                <span className="font-mono">Rp {totalRealisasi.toLocaleString()}</span>
+              </div>
+              <hr className="my-2" />
+              <div className="flex justify-between font-semibold text-base">
+                <span>Selisih:</span>
+                <span className={`font-mono ${
+                  selisihType === "KURANG_BAYAR" 
+                    ? "text-orange-600" 
+                    : selisihType === "LEBIH_BAYAR"
+                    ? "text-blue-600"
+                    : "text-green-600"
+                }`}>
+                  {selisih > 0 ? "+" : ""}{selisih.toLocaleString()}
+                </span>
+              </div>
+              <div className="mt-2">
+                <Badge 
+                  variant={selisihType === "LUNAS" ? "default" : "secondary"}
+                  className={
+                    selisihType === "KURANG_BAYAR" 
+                      ? "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200" 
+                      : selisihType === "LEBIH_BAYAR"
+                      ? "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
+                      : ""
+                  }
+                  data-testid="badge-selisih-type"
+                >
+                  {selisihType === "KURANG_BAYAR" 
+                    ? "Kurang Bayar (Nasabah harus tambah bayar)" 
+                    : selisihType === "LEBIH_BAYAR"
+                    ? "Lebih Bayar (Dikembalikan ke nasabah)"
+                    : "Lunas (Tidak ada selisih)"}
+                </Badge>
+              </div>
             </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Denda:</span>
-              <span className="font-mono">Rp {parseCurrency(form.watch("dendaActual")).toLocaleString()}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">ADM STNK:</span>
-              <span className="font-mono">Rp {parseCurrency(form.watch("admSTNKActual")).toLocaleString()}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">ADM TNKB:</span>
-              <span className="font-mono">Rp {parseCurrency(form.watch("admTNKBActual")).toLocaleString()}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Kertas Gesek:</span>
-              <span className="font-mono">Rp {parseCurrency(form.watch("kertasGesek")).toLocaleString()}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Legalitir CF:</span>
-              <span className="font-mono">Rp {parseCurrency(form.watch("legalitirCF")).toLocaleString()}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Jasa BCC:</span>
-              <span className="font-mono">Rp {parseCurrency(form.watch("jasaBCC")).toLocaleString()}</span>
-            </div>
-            <hr className="my-2" />
-            <div className="flex justify-between font-semibold">
-              <span>Total Biaya:</span>
-              <span className="font-mono">Rp {totalCost.toLocaleString()}</span>
-            </div>
-            <div className="flex justify-between text-blue-600">
-              <span>Uang Muka:</span>
-              <span className="font-mono">Rp {pembayaranDiterima.toLocaleString()}</span>
-            </div>
-            <div className={`flex justify-between font-semibold ${sisa > 0 ? "text-orange-600" : "text-green-600"}`}>
-              <span>Sisa:</span>
-              <span className="font-mono">Rp {Math.abs(sisa).toLocaleString()}</span>
-            </div>
-            <hr className="my-2" />
-            <div className="text-xs text-muted-foreground">
-              <p>Dokumen: KTP {form.watch("dokumenKTP") || "-"}, BPKB {form.watch("dokumenBPKB") || "-"}, STNK {form.watch("dokumenSTNK") || "-"}</p>
-            </div>
+          </div>
+
+          {/* Dokumen */}
+          <div className="text-xs text-muted-foreground p-2">
+            <p>Dokumen: KTP {form.watch("dokumenKTP") || "-"}, BPKB {form.watch("dokumenBPKB") || "-"}, STNK {form.watch("dokumenSTNK") || "-"}</p>
           </div>
         </div>
       </div>
