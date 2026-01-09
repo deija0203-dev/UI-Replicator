@@ -118,8 +118,9 @@ export default function InvoicesList() {
                 <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Ref. Transaksi</th>
                 <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Nasabah</th>
                 <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Status</th>
-                <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">Total</th>
-                <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">Uang Muka</th>
+                <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">Estimasi</th>
+                <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">Realisasi</th>
+                <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">DP</th>
                 <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Selisih</th>
                 <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">Aksi</th>
               </tr>
@@ -127,7 +128,7 @@ export default function InvoicesList() {
             <tbody className="[&_tr:last-child]:border-0">
               {invoices?.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="p-8 text-center text-muted-foreground">
+                  <td colSpan={10} className="p-8 text-center text-muted-foreground">
                     Belum ada invoice diterbitkan
                   </td>
                 </tr>
@@ -139,8 +140,9 @@ export default function InvoicesList() {
                     <td className="p-4 text-muted-foreground">{inv.transaction?.noKwitansi}</td>
                     <td className="p-4 font-medium">{inv.transaction?.snapshotNamaNasabah}</td>
                     <td className="p-4"><StatusBadge status={inv.status} /></td>
-                    <td className="p-4 text-right font-medium text-primary">Rp {inv.totalInvoice.toLocaleString()}</td>
-                    <td className="p-4 text-right font-mono">Rp {(inv.pembayaran || 0).toLocaleString()}</td>
+                    <td className="p-4 text-right font-mono">Rp {(inv.totalEstimasi || inv.transaction?.totalAkhir || 0).toLocaleString()}</td>
+                    <td className="p-4 text-right font-medium text-primary">Rp {(inv.totalRealisasi || inv.totalInvoice || 0).toLocaleString()}</td>
+                    <td className="p-4 text-right font-mono">Rp {(inv.transaction?.dpAmount || inv.pembayaran || 0).toLocaleString()}</td>
                     <td className="p-4">{getSelisihBadge(inv)}</td>
                     <td className="p-4 text-right">
                       <DropdownMenu>
