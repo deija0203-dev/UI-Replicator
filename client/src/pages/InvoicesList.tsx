@@ -108,43 +108,103 @@ export default function InvoicesList() {
         
         {isLoading ? (
           <div className="p-8 text-center">Loading...</div>
+        ) : invoices?.length === 0 ? (
+          <div className="p-8 text-center text-muted-foreground">
+            Belum ada invoice diterbitkan
+          </div>
         ) : (
-          <div className="overflow-x-auto rounded-md border">
-          <table className="w-full caption-bottom text-sm text-left min-w-[900px]">
-            <thead className="bg-muted/30 [&_tr]:border-b">
-              <tr className="border-b transition-colors">
-                <th className="h-12 px-4 align-middle font-medium text-muted-foreground">No Invoice</th>
-                <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Tanggal</th>
-                <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Ref. Transaksi</th>
-                <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Nasabah</th>
-                <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Status</th>
-                <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">Estimasi</th>
-                <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">Realisasi</th>
-                <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">DP</th>
-                <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Selisih</th>
-                <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="[&_tr:last-child]:border-0">
-              {invoices?.length === 0 ? (
-                <tr>
-                  <td colSpan={10} className="p-8 text-center text-muted-foreground">
-                    Belum ada invoice diterbitkan
-                  </td>
-                </tr>
-              ) : (
-                invoices?.map((inv: any) => (
-                  <tr key={inv.id} className="border-b transition-colors hover:bg-muted/50" data-testid={`row-invoice-${inv.id}`}>
-                    <td className="p-4 font-mono font-medium">{inv.noInvoice}</td>
-                    <td className="p-4">{format(new Date(inv.tanggalInvoice), "dd/MM/yyyy")}</td>
-                    <td className="p-4 text-muted-foreground">{inv.transaction?.noKwitansi}</td>
-                    <td className="p-4 font-medium">{inv.transaction?.snapshotNamaNasabah}</td>
-                    <td className="p-4"><StatusBadge status={inv.status} /></td>
-                    <td className="p-4 text-right font-mono">Rp {(inv.totalEstimasi || inv.transaction?.totalAkhir || 0).toLocaleString()}</td>
-                    <td className="p-4 text-right font-medium text-primary">Rp {(inv.totalRealisasi || inv.totalInvoice || 0).toLocaleString()}</td>
-                    <td className="p-4 text-right font-mono">Rp {(inv.transaction?.dpAmount || inv.pembayaran || 0).toLocaleString()}</td>
-                    <td className="p-4">{getSelisihBadge(inv)}</td>
-                    <td className="p-4 text-right">
+          <>
+            {/* Mobile Card View */}
+            <div className="md:hidden space-y-3">
+              {invoices?.map((inv: any) => (
+                <div key={inv.id} className="border rounded-lg p-4 space-y-3" data-testid={`card-invoice-${inv.id}`}>
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <p className="font-mono font-medium text-sm">{inv.noInvoice}</p>
+                      <p className="text-xs text-muted-foreground">{format(new Date(inv.tanggalInvoice), "dd/MM/yyyy")}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <StatusBadge status={inv.status} />
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem asChild>
+                            <Link href={`/invoices/${inv.id}`}><Eye className="mr-2 h-4 w-4" /> Detail</Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem asChild>
+                            <Link href={`/invoices/${inv.id}/print`}><Printer className="mr-2 h-4 w-4" /> Cetak</Link>
+                          </DropdownMenuItem>
+                          {!inv.selisihSelesai && (inv.selisih || 0) !== 0 && (
+                            <DropdownMenuItem onClick={() => handleSettle(inv)}>
+                              <CheckCircle className="mr-2 h-4 w-4" />
+                              {(inv.selisih || 0) > 0 ? "Tandai Ditambahkan" : "Tandai Dikembalikan"}
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="font-medium">{inv.transaction?.snapshotNamaNasabah}</p>
+                    <p className="text-xs text-muted-foreground">{inv.transaction?.noKwitansi}</p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-sm">
+                    <div>
+                      <p className="text-xs text-muted-foreground">Estimasi</p>
+                      <p className="font-mono">Rp {(inv.totalEstimasi || inv.transaction?.totalAkhir || 0).toLocaleString()}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Realisasi</p>
+                      <p className="font-mono text-primary">Rp {(inv.totalRealisasi || inv.totalInvoice || 0).toLocaleString()}</p>
+                    </div>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <p className="text-xs text-muted-foreground">DP</p>
+                      <p className="font-mono text-sm">Rp {(inv.transaction?.dpAmount || inv.pembayaran || 0).toLocaleString()}</p>
+                    </div>
+                    {getSelisihBadge(inv)}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto rounded-md border">
+              <table className="w-full caption-bottom text-sm text-left">
+                <thead className="bg-muted/30 [&_tr]:border-b">
+                  <tr className="border-b transition-colors">
+                    <th className="h-12 px-4 align-middle font-medium text-muted-foreground">No Invoice</th>
+                    <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Ref. Transaksi</th>
+                    <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Tanggal</th>
+                    <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Nasabah</th>
+                    <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Jenis Proses</th>
+                    <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Status</th>
+                    <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">DP</th>
+                    <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">Estimasi</th>
+                    <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">Realisasi</th>
+                    <th className="h-12 px-4 align-middle font-medium text-muted-foreground">Selisih</th>
+                    <th className="h-12 px-4 align-middle font-medium text-muted-foreground text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="[&_tr:last-child]:border-0">
+                  {invoices?.map((inv: any) => (
+                    <tr key={inv.id} className="border-b transition-colors hover:bg-muted/50" data-testid={`row-invoice-${inv.id}`}>
+                      <td className="p-4 font-mono font-medium">{inv.noInvoice}</td>
+                      <td className="p-4 font-mono text-muted-foreground">{inv.transaction?.noKwitansi}</td>
+                      <td className="p-4">{format(new Date(inv.tanggalInvoice), "dd/MM/yyyy")}</td>
+                      <td className="p-4 font-medium">{inv.transaction?.snapshotNamaNasabah}</td>
+                      <td className="p-4">{inv.transaction?.service?.namaProses}</td>
+                      <td className="p-4"><StatusBadge status={inv.status} /></td>
+                      <td className="p-4 text-right font-mono">Rp {(inv.transaction?.dpAmount || 0).toLocaleString()}</td>
+                      <td className="p-4 text-right font-mono">Rp {(inv.totalEstimasi || inv.transaction?.totalAkhir || 0).toLocaleString()}</td>
+                      <td className="p-4 text-right font-medium text-primary">Rp {(inv.totalRealisasi || inv.totalInvoice || 0).toLocaleString()}</td>
+                      <td className="p-4">{getSelisihBadge(inv)}</td>
+                      <td className="p-4 text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" className="h-8 w-8 p-0" data-testid={`button-actions-${inv.id}`}>
@@ -180,12 +240,12 @@ export default function InvoicesList() {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-          </div>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </Layout>
