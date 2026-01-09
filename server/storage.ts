@@ -247,7 +247,9 @@ export class DatabaseStorage implements IStorage {
 
   // Dashboard Stats
   async getDashboardStats(): Promise<any> {
-    const allTransactions = await db.select().from(transactions);
+    const allTransactions = await db.query.transactions.findMany({
+      with: { client: true, service: true }
+    });
     const allInvoices = await db.select().from(invoices);
 
     const totalTransaksi = allTransactions.length;
@@ -256,22 +258,40 @@ export class DatabaseStorage implements IStorage {
     const invoiceTerbit = allInvoices.length;
     const totalOmzet = allTransactions.reduce((sum, t) => sum + (t.totalAkhir || 0), 0);
     
-    const transaksiPerBulan = [
-      { month: 'Jan', count: 12 },
-      { month: 'Feb', count: 19 },
-      { month: 'Mar', count: 15 },
-    ];
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const currentYear = new Date().getFullYear();
+    const transaksiPerBulan = monthNames.map((month, index) => {
+      const count = allTransactions.filter(t => {
+        if (!t.tanggalKwitansi) return false;
+        const txDate = new Date(t.tanggalKwitansi);
+        return txDate.getFullYear() === currentYear && txDate.getMonth() === index;
+      }).length;
+      return { month, count };
+    });
     
-    const pieJenisProses = [
-        { namaProses: "Perpanjang", count: 10 },
-        { namaProses: "Balik Nama", count: 5 }
-    ];
+    const serviceCountMap = new Map<string, number>();
+    allTransactions.forEach(t => {
+      const serviceName = t.service?.namaProses || 'Lainnya';
+      serviceCountMap.set(serviceName, (serviceCountMap.get(serviceName) || 0) + 1);
+    });
+    const pieJenisProses = Array.from(serviceCountMap.entries()).map(([namaProses, count]) => ({
+      namaProses,
+      count
+    }));
+
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    const transaksiLama = allTransactions.filter(t => {
+      if (!t.tanggalKwitansi) return false;
+      const txDate = new Date(t.tanggalKwitansi);
+      return t.status !== 'DIBAYAR' && t.status !== 'VOID' && txDate < sevenDaysAgo;
+    });
 
     return {
       cards: { totalTransaksi, belumDibayar, sudahDibayar, invoiceTerbit, totalOmzet },
       transaksiPerBulan,
       pieJenisProses,
-      transaksiLama: []
+      transaksiLama
     };
   }
 
