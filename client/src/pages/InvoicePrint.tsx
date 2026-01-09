@@ -79,8 +79,8 @@ export default function InvoicePrint() {
           </tbody>
         </table>
 
-        {/* Rincian Biaya */}
-        <h3 className="font-bold mb-2">Estimasi Biaya:</h3>
+        {/* Rincian Biaya Realisasi */}
+        <h3 className="font-bold mb-2">Rincian Biaya Realisasi:</h3>
         <table className="w-full mb-4 text-sm border border-black">
           <thead>
             <tr className="bg-gray-100">
@@ -107,6 +107,18 @@ export default function InvoicePrint() {
             {(invoice.admTNKBActual || 0) > 0 && (
               <tr><td className="border border-black p-2">ADM TNKB</td><td className="border border-black p-2 text-right">{(invoice.admTNKBActual || 0).toLocaleString()}</td></tr>
             )}
+            {(invoice.pnbpNopolPilihanActual || 0) > 0 && (
+              <tr><td className="border border-black p-2">PNBP Nopol Pilihan</td><td className="border border-black p-2 text-right">{(invoice.pnbpNopolPilihanActual || 0).toLocaleString()}</td></tr>
+            )}
+            {(invoice.pajakTerlambatActual || 0) > 0 && (
+              <tr><td className="border border-black p-2">Pajak Terlambat</td><td className="border border-black p-2 text-right">{(invoice.pajakTerlambatActual || 0).toLocaleString()}</td></tr>
+            )}
+            {(invoice.biayaProsesActual || 0) > 0 && (
+              <tr><td className="border border-black p-2">Biaya Proses</td><td className="border border-black p-2 text-right">{(invoice.biayaProsesActual || 0).toLocaleString()}</td></tr>
+            )}
+            {(invoice.biayaLainnyaActual || 0) > 0 && (
+              <tr><td className="border border-black p-2">Biaya Lainnya</td><td className="border border-black p-2 text-right">{(invoice.biayaLainnyaActual || 0).toLocaleString()}</td></tr>
+            )}
             {(invoice.kertasGesek || 0) > 0 && (
               <tr><td className="border border-black p-2">Kertas Gesek</td><td className="border border-black p-2 text-right">{(invoice.kertasGesek || 0).toLocaleString()}</td></tr>
             )}
@@ -117,16 +129,32 @@ export default function InvoicePrint() {
               <tr><td className="border border-black p-2">Jasa BCC</td><td className="border border-black p-2 text-right">{(invoice.jasaBCC || 0).toLocaleString()}</td></tr>
             )}
             <tr className="bg-gray-200 font-bold">
-              <td className="border border-black p-2">Total Biaya</td>
-              <td className="border border-black p-2 text-right">{invoice.totalInvoice.toLocaleString()}</td>
+              <td className="border border-black p-2">Total Realisasi</td>
+              <td className="border border-black p-2 text-right">{(invoice.totalRealisasi || invoice.totalInvoice || 0).toLocaleString()}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* Summary Pembayaran */}
+        <table className="w-full mb-4 text-sm border border-black">
+          <tbody>
+            <tr>
+              <td className="border border-black p-2">Total Estimasi (dari Kwitansi)</td>
+              <td className="border border-black p-2 text-right" style={{ width: '150px' }}>{(invoice.totalEstimasi || tx.totalAkhir || 0).toLocaleString()}</td>
             </tr>
             <tr>
-              <td className="border border-black p-2">Uang Muka</td>
-              <td className="border border-black p-2 text-right">{invoice.pembayaran > 0 ? invoice.pembayaran.toLocaleString() : '-'}</td>
+              <td className="border border-black p-2">Total Realisasi</td>
+              <td className="border border-black p-2 text-right">{(invoice.totalRealisasi || invoice.totalInvoice || 0).toLocaleString()}</td>
             </tr>
-            <tr className="bg-gray-300 font-bold">
-              <td className="border border-black p-2">Sisa</td>
-              <td className="border border-black p-2 text-right">{invoice.sisa.toLocaleString()}</td>
+            <tr className={invoice.selisih > 0 ? "bg-red-100" : invoice.selisih < 0 ? "bg-blue-100" : "bg-green-100"}>
+              <td className="border border-black p-2 font-bold">
+                Selisih {invoice.selisih > 0 ? "(Kurang Bayar)" : invoice.selisih < 0 ? "(Lebih Bayar)" : "(Pas)"}
+              </td>
+              <td className="border border-black p-2 text-right font-bold">{Math.abs(invoice.selisih || 0).toLocaleString()}</td>
+            </tr>
+            <tr>
+              <td className="border border-black p-2">DP Diterima</td>
+              <td className="border border-black p-2 text-right">{(tx.dpAmount || invoice.pembayaran || 0).toLocaleString()}</td>
             </tr>
           </tbody>
         </table>
