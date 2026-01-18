@@ -12,6 +12,7 @@ import {
   MoreHorizontal 
 } from "lucide-react";
 import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,6 +26,7 @@ export default function TransactionsList() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [jenisKwitansi, setJenisKwitansi] = useState("all");
+  const { toast } = useToast();
   
   const { data: transactions, isLoading } = useTransactions({ 
     search, 
@@ -66,8 +68,18 @@ export default function TransactionsList() {
   };
 
   const handleDelete = async (id: number) => {
-    if (confirm("Are you sure you want to delete this transaction?")) {
-      await deleteMutation.mutateAsync(id);
+    if (confirm("Apakah Anda yakin ingin menghapus transaksi ini?")) {
+      try {
+        await deleteMutation.mutateAsync(id);
+        toast({ title: "Berhasil", description: "Transaksi berhasil dihapus" });
+      } catch (error: any) {
+        const errorMessage = error?.message || "Gagal menghapus transaksi";
+        toast({ 
+          title: "Tidak Bisa Dihapus", 
+          description: errorMessage,
+          variant: "destructive" 
+        });
+      }
     }
   };
 

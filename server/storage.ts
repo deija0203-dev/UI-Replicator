@@ -200,9 +200,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteTransaction(id: number): Promise<void> {
-    // First delete any associated invoices to avoid foreign key constraint violation
-    await db.delete(invoices).where(eq(invoices.transactionId, id));
-    // Then delete the transaction
+    // Check if transaction has an associated invoice
+    const existingInvoice = await db.query.invoices.findFirst({
+      where: eq(invoices.transactionId, id),
+    });
+    
+    if (existingInvoice) {
+      throw new Error("Transaksi tidak bisa dihapus karena sudah memiliki invoice");
+    }
+    
     await db.delete(transactions).where(eq(transactions.id, id));
   }
 

@@ -106,7 +106,10 @@ export function useDeleteTransaction() {
     mutationFn: async (id: number) => {
       const url = buildUrl(api.transactions.delete.path, { id });
       const res = await fetch(url, { method: "DELETE" });
-      if (!res.ok) throw new Error("Failed to delete transaction");
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.message || "Gagal menghapus transaksi");
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.transactions.list.path] });

@@ -319,8 +319,12 @@ export async function registerRoutes(
   });
   
   app.delete(api.transactions.delete.path, async (req, res) => {
-    await storage.deleteTransaction(Number(req.params.id));
-    res.status(204).send();
+    try {
+      await storage.deleteTransaction(Number(req.params.id));
+      res.status(204).send();
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Gagal menghapus transaksi" });
+    }
   });
 
   app.post(api.transactions.bulkPayment.path, async (req, res) => {
