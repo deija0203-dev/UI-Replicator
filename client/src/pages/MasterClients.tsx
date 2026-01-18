@@ -1,5 +1,5 @@
 import { Layout } from "@/components/layout/Layout";
-import { useClients, useCreateClient, useDeleteClient } from "@/hooks/use-clients";
+import { useClients, useCreateClient, useUpdateClient, useDeleteClient } from "@/hooks/use-clients";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FilterBar } from "@/components/ui/FilterBar";
@@ -20,17 +20,20 @@ import {
 } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertClientSchema, type InsertClient } from "@shared/schema";
-import { Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { insertClientSchema, type InsertClient, type Client } from "@shared/schema";
+import { Plus, Trash2, Pencil } from "lucide-react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function MasterClients() {
   const { data: clients, isLoading } = useClients();
   const createMutation = useCreateClient();
+  const updateMutation = useUpdateClient();
   const deleteMutation = useDeleteClient();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [search, setSearch] = useState("");
 
   const form = useForm<InsertClient>({
@@ -43,6 +46,27 @@ export default function MasterClients() {
     },
   });
 
+  const editForm = useForm<InsertClient>({
+    resolver: zodResolver(insertClientSchema),
+    defaultValues: {
+      namaNasabah: "",
+      namaSTNK: "",
+      alamat: "",
+      noRekening: "",
+    },
+  });
+
+  useEffect(() => {
+    if (editingClient) {
+      editForm.reset({
+        namaNasabah: editingClient.namaNasabah,
+        namaSTNK: editingClient.namaSTNK,
+        alamat: editingClient.alamat,
+        noRekening: editingClient.noRekening || "",
+      });
+    }
+  }, [editingClient, editForm]);
+
   const onSubmit = async (data: InsertClient) => {
     try {
       await createMutation.mutateAsync(data);
@@ -52,6 +76,23 @@ export default function MasterClients() {
     } catch (error) {
       toast({ title: "Error", description: "Gagal menambahkan nasabah", variant: "destructive" });
     }
+  };
+
+  const onEditSubmit = async (data: InsertClient) => {
+    if (!editingClient) return;
+    try {
+      await updateMutation.mutateAsync({ id: editingClient.id, ...data });
+      setEditOpen(false);
+      setEditingClient(null);
+      toast({ title: "Success", description: "Nasabah berhasil diperbarui" });
+    } catch (error) {
+      toast({ title: "Error", description: "Gagal memperbarui nasabah", variant: "destructive" });
+    }
+  };
+
+  const handleEdit = (client: Client) => {
+    setEditingClient(client);
+    setEditOpen(true);
   };
 
   const handleDelete = async (id: number) => {
@@ -162,8 +203,11 @@ export default function MasterClients() {
                 <td className="p-4">{client.namaSTNK}</td>
                 <td className="p-4 text-muted-foreground">{client.alamat}</td>
                 <td className="p-4 font-mono">{client.noRekening}</td>
-                <td className="p-4 text-right">
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(client.id)}>
+                <td className="p-4 text-right space-x-1">
+                  <Button variant="ghost" size="icon" onClick={() => handleEdit(client)} data-testid={`button-edit-client-${client.id}`}>
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                  <Button variant="ghost" size="icon" onClick={() => handleDelete(client.id)} data-testid={`button-delete-client-${client.id}`}>
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </td>
@@ -172,6 +216,66 @@ export default function MasterClients() {
           </tbody>
         </table>
       </div>
+
+      {/* Edit Dialog */}
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Nasabah</DialogTitle>
+          </DialogHeader>
+          <Form {...editForm}>
+            <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-4">
+              <FormField
+                control={editForm.control}
+                name="namaNasabah"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Nama Nasabah</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={editForm.control}
+                name="namaSTNK"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Nama di STNK</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={editForm.control}
+                name="alamat"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Alamat</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={editForm.control}
+                name="noRekening"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>No Rekening</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Button type="submit" className="w-full" disabled={updateMutation.isPending}>
+                Simpan Perubahan
+              </Button>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
     </Layout>
   );
 }

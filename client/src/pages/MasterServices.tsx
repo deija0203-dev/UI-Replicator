@@ -1,5 +1,5 @@
 import { Layout } from "@/components/layout/Layout";
-import { useServices, useCreateService, useDeleteService } from "@/hooks/use-services";
+import { useServices, useCreateService, useUpdateService, useDeleteService } from "@/hooks/use-services";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FilterBar } from "@/components/ui/FilterBar";
@@ -20,17 +20,20 @@ import {
 } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertServiceSchema, type InsertService } from "@shared/schema";
-import { Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { insertServiceSchema, type InsertService, type Service } from "@shared/schema";
+import { Plus, Trash2, Pencil } from "lucide-react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function MasterServices() {
   const { data: services, isLoading } = useServices();
   const createMutation = useCreateService();
+  const updateMutation = useUpdateService();
   const deleteMutation = useDeleteService();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editingService, setEditingService] = useState<Service | null>(null);
   const [search, setSearch] = useState("");
   
   const filteredServices = services?.filter(s => 
@@ -47,6 +50,25 @@ export default function MasterServices() {
     },
   });
 
+  const editForm = useForm<InsertService>({
+    resolver: zodResolver(insertServiceSchema),
+    defaultValues: {
+      namaProses: "",
+      hargaDefault: 0,
+      keterangan: "",
+    },
+  });
+
+  useEffect(() => {
+    if (editingService) {
+      editForm.reset({
+        namaProses: editingService.namaProses,
+        hargaDefault: editingService.hargaDefault || 0,
+        keterangan: editingService.keterangan || "",
+      });
+    }
+  }, [editingService, editForm]);
+
   const onSubmit = async (data: InsertService) => {
     try {
       await createMutation.mutateAsync(data);
@@ -56,6 +78,23 @@ export default function MasterServices() {
     } catch (error) {
       toast({ title: "Error", description: "Gagal menambahkan jasa", variant: "destructive" });
     }
+  };
+
+  const onEditSubmit = async (data: InsertService) => {
+    if (!editingService) return;
+    try {
+      await updateMutation.mutateAsync({ id: editingService.id, ...data });
+      setEditOpen(false);
+      setEditingService(null);
+      toast({ title: "Success", description: "Jasa berhasil diperbarui" });
+    } catch (error) {
+      toast({ title: "Error", description: "Gagal memperbarui jasa", variant: "destructive" });
+    }
+  };
+
+  const handleEdit = (service: Service) => {
+    setEditingService(service);
+    setEditOpen(true);
   };
 
   const handleDelete = async (id: number) => {
@@ -150,8 +189,11 @@ export default function MasterServices() {
                 <td className="p-4 font-medium">{service.namaProses}</td>
                 <td className="p-4 text-primary font-mono">Rp {service.hargaDefault?.toLocaleString()}</td>
                 <td className="p-4 text-muted-foreground">{service.keterangan || "-"}</td>
-                <td className="p-4 text-right">
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(service.id)}>
+                <td className="p-4 text-right space-x-1">
+                  <Button variant="ghost" size="icon" onClick={() => handleEdit(service)} data-testid={`button-edit-service-${service.id}`}>
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                  <Button variant="ghost" size="icon" onClick={() => handleDelete(service.id)} data-testid={`button-delete-service-${service.id}`}>
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </td>
@@ -160,6 +202,57 @@ export default function MasterServices() {
           </tbody>
         </table>
       </div>
+
+      {/* Edit Dialog */}
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Jasa</DialogTitle>
+          </DialogHeader>
+          <Form {...editForm}>
+            <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-4">
+              <FormField
+                control={editForm.control}
+                name="namaProses"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Nama Proses</FormLabel>
+                    <FormControl><Input {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={editForm.control}
+                name="hargaDefault"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Harga Default (Rp)</FormLabel>
+                    <FormControl>
+                      <Input type="number" value={field.value ?? 0} onChange={(e) => field.onChange(Number(e.target.value))} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={editForm.control}
+                name="keterangan"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Keterangan</FormLabel>
+                    <FormControl><Input {...field} value={field.value ?? ""} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Button type="submit" className="w-full" disabled={updateMutation.isPending}>
+                Simpan Perubahan
+              </Button>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
     </Layout>
   );
 }
