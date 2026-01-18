@@ -56,6 +56,48 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
+  // Helper: Convert text to Title Case (first letter uppercase, rest lowercase for each word)
+  private toTitleCase(text: string | null | undefined): string | null {
+    if (!text) return text as null;
+    return text
+      .toLowerCase()
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
+  }
+
+  // Helper: Normalize client fields
+  private normalizeClient(client: InsertClient): InsertClient {
+    return {
+      ...client,
+      namaNasabah: this.toTitleCase(client.namaNasabah) || client.namaNasabah,
+      namaSTNK: this.toTitleCase(client.namaSTNK) || client.namaSTNK,
+      alamat: this.toTitleCase(client.alamat) || client.alamat,
+    };
+  }
+
+  // Helper: Normalize service fields
+  private normalizeService(service: InsertService): InsertService {
+    return {
+      ...service,
+      namaProses: this.toTitleCase(service.namaProses) || service.namaProses,
+      keterangan: this.toTitleCase(service.keterangan),
+    };
+  }
+
+  // Helper: Normalize transaction fields (except noKwitansi)
+  private normalizeTransaction(tx: InsertTransaction): InsertTransaction {
+    return {
+      ...tx,
+      tempatPembuatan: this.toTitleCase(tx.tempatPembuatan) ?? tx.tempatPembuatan,
+      snapshotNamaNasabah: this.toTitleCase(tx.snapshotNamaNasabah) ?? tx.snapshotNamaNasabah,
+      noPolisi: tx.noPolisi?.toUpperCase() ?? tx.noPolisi,
+      merkTahun: this.toTitleCase(tx.merkTahun) ?? tx.merkTahun,
+      spgCroWp: this.toTitleCase(tx.spgCroWp),
+      keterangan: this.toTitleCase(tx.keterangan),
+    };
+  }
+
   // Helper: Generate transaction number based on jenis kwitansi
   private async generateNoKwitansi(jenisKwitansi: string): Promise<string> {
     // jenisKwitansi comes as "ADR", "TWP", or "KPR"
@@ -80,11 +122,13 @@ export class DatabaseStorage implements IStorage {
     return client;
   }
   async createClient(client: InsertClient): Promise<Client> {
-    const [newClient] = await db.insert(clients).values(client).returning();
+    const normalized = this.normalizeClient(client);
+    const [newClient] = await db.insert(clients).values(normalized).returning();
     return newClient;
   }
   async updateClient(id: number, client: Partial<InsertClient>): Promise<Client> {
-    const [updated] = await db.update(clients).set(client).where(eq(clients.id, id)).returning();
+    const normalized = this.normalizeClient(client as InsertClient);
+    const [updated] = await db.update(clients).set(normalized).where(eq(clients.id, id)).returning();
     return updated;
   }
   async deleteClient(id: number): Promise<void> {
@@ -100,11 +144,13 @@ export class DatabaseStorage implements IStorage {
     return service;
   }
   async createService(service: InsertService): Promise<Service> {
-    const [newService] = await db.insert(services).values(service).returning();
+    const normalized = this.normalizeService(service);
+    const [newService] = await db.insert(services).values(normalized).returning();
     return newService;
   }
   async updateService(id: number, service: Partial<InsertService>): Promise<Service> {
-    const [updated] = await db.update(services).set(service).where(eq(services.id, id)).returning();
+    const normalized = this.normalizeService(service as InsertService);
+    const [updated] = await db.update(services).set(normalized).where(eq(services.id, id)).returning();
     return updated;
   }
   async deleteService(id: number): Promise<void> {
@@ -138,16 +184,18 @@ export class DatabaseStorage implements IStorage {
 
   async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
     const noKwitansi = await this.generateNoKwitansi(transaction.jenisKwitansi || "ADR");
+    const normalized = this.normalizeTransaction(transaction);
     
     const [newTx] = await db.insert(transactions).values({
-      ...transaction,
+      ...normalized,
       noKwitansi,
     }).returning();
     return newTx;
   }
 
   async updateTransaction(id: number, transaction: Partial<InsertTransaction>): Promise<Transaction> {
-    const [updated] = await db.update(transactions).set({ ...transaction, updatedAt: new Date() }).where(eq(transactions.id, id)).returning();
+    const normalized = this.normalizeTransaction(transaction as InsertTransaction);
+    const [updated] = await db.update(transactions).set({ ...normalized, updatedAt: new Date() }).where(eq(transactions.id, id)).returning();
     return updated;
   }
 
