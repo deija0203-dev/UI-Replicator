@@ -200,6 +200,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteTransaction(id: number): Promise<void> {
+    // First delete any associated invoices to avoid foreign key constraint violation
+    await db.delete(invoices).where(eq(invoices.transactionId, id));
+    // Then delete the transaction
     await db.delete(transactions).where(eq(transactions.id, id));
   }
 
