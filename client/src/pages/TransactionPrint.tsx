@@ -40,11 +40,12 @@ export default function TransactionPrint() {
       `}</style>
 
       <div className="max-w-2xl mx-auto">
-        {/* Header */}
+        {/* Kop Surat */}
         <div className="text-center border-b-2 border-black pb-4 mb-6">
-          <h1 className="text-xl font-bold">BIRO JASA BIRU KHATULISTIWA ABADI</h1>
-          <p className="text-sm">STNK : Perpanjang, BBN, Mutasi, BPKB, dll</p>
-          <p className="text-xs mt-1">Jl. Lapangan RT 03 RW 02 Bekasi | Telp: 081297241340</p>
+          <h1 className="text-2xl font-bold tracking-wide">PT BIRU KHATULISTIWA ABADI</h1>
+          <p className="text-sm mt-2">Jl. Lapangan No. 11 RT.03 RW.02 Kel. Kranji Kec. Bekasi Barat</p>
+          <p className="text-sm">Kota Bekasi, 17135</p>
+          <p className="text-sm">Tlp. 0821 89465900</p>
         </div>
 
         {/* Title */}
