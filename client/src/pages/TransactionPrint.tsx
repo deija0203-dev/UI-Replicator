@@ -30,207 +30,227 @@ export default function TransactionPrint() {
     (transaction.pnbpNopolPilihan || 0) +
     (transaction.pajakTerlambatNominal || 0);
 
+  const formatNumber = (num: number) => num.toLocaleString('id-ID');
+
   return (
-    <div className="min-h-screen bg-white p-8" style={{ fontFamily: 'Arial, sans-serif', fontSize: '12px' }}>
+    <div style={{ 
+      width: '80mm', 
+      maxWidth: '80mm',
+      margin: '0 auto',
+      padding: '3mm',
+      fontFamily: 'monospace',
+      fontSize: '9px',
+      lineHeight: '1.3',
+      backgroundColor: 'white'
+    }}>
       <style>{`
         @media print {
-          body { margin: 0; padding: 0; }
+          @page { 
+            size: 80mm auto;
+            margin: 2mm;
+          }
+          body { 
+            margin: 0; 
+            padding: 0;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
         }
-        @page { margin: 15mm; }
+        .receipt-line {
+          border-bottom: 1px dashed #000;
+          margin: 4px 0;
+        }
+        .receipt-double-line {
+          border-bottom: 2px solid #000;
+          margin: 4px 0;
+        }
       `}</style>
 
-      <div className="max-w-2xl mx-auto">
-        {/* Kop Surat */}
-        <div className="mb-6">
-          <div className="flex items-center justify-center gap-4">
-            {/* Logo BKA */}
-            <div style={{ 
-              width: '75px', 
-              height: '75px', 
-              borderRadius: '50%', 
-              border: '2px solid #1e3a5f',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: 'linear-gradient(135deg, #f5d5d5 0%, #f8e0e0 50%, #faf0f0 100%)',
-              flexShrink: 0,
-              position: 'relative'
-            }}>
-              <span style={{ 
-                fontFamily: 'Arial Black, Arial, sans-serif',
-                fontSize: '22px', 
-                fontWeight: '900', 
-                color: '#1e3a5f',
-                letterSpacing: '-1px',
-                textShadow: '1px 1px 0px rgba(30,58,95,0.3)'
-              }}>BKA</span>
-            </div>
-            {/* Company Name */}
-            <div className="text-center flex-1">
-              <h1 style={{ 
-                fontFamily: 'Times New Roman, serif',
-                fontSize: '28px', 
-                fontWeight: 'bold', 
-                fontStyle: 'italic',
-                color: '#1e3a5f',
-                margin: 0
-              }}>PT BIRU KHATULISTIWA ABADI</h1>
-              <p style={{ 
-                fontFamily: 'Times New Roman, serif',
-                fontSize: '13px', 
-                fontStyle: 'italic',
-                color: '#1e3a5f',
-                margin: '4px 0 0 0'
-              }}>Jl. Lapangan No. 11 RT.03 RW.02 Kel. Kranji Kec. Bekasi Barat</p>
-              <p style={{ 
-                fontFamily: 'Times New Roman, serif',
-                fontSize: '13px', 
-                fontWeight: 'bold',
-                fontStyle: 'italic',
-                color: '#1e3a5f',
-                margin: '2px 0 0 0'
-              }}>Kota Bekasi, 17135</p>
-              <p style={{ 
-                fontFamily: 'Times New Roman, serif',
-                fontSize: '13px', 
-                fontStyle: 'italic',
-                color: '#1e3a5f',
-                margin: '2px 0 0 0',
-                textDecoration: 'underline'
-              }}>Tlp. 081297241340</p>
-            </div>
-          </div>
-          {/* Double Line */}
-          <div style={{ marginTop: '8px', borderTop: '2px solid #1e3a5f' }}></div>
-          <div style={{ marginTop: '2px', borderTop: '1px solid #1e3a5f' }}></div>
+      {/* Header */}
+      <div style={{ textAlign: 'center', marginBottom: '8px' }}>
+        <div style={{ fontWeight: 'bold', fontSize: '12px' }}>PT BIRU KHATULISTIWA ABADI</div>
+        <div style={{ fontSize: '8px' }}>Jl. Lapangan No. 11 RT.03 RW.02</div>
+        <div style={{ fontSize: '8px' }}>Kel. Kranji Kec. Bekasi Barat</div>
+        <div style={{ fontSize: '8px' }}>Kota Bekasi, 17135</div>
+        <div style={{ fontSize: '8px' }}>Tlp. 081297241340</div>
+      </div>
+
+      <div className="receipt-double-line"></div>
+
+      {/* Title */}
+      <div style={{ textAlign: 'center', fontWeight: 'bold', fontSize: '11px', margin: '6px 0' }}>
+        KWITANSI
+      </div>
+      <div style={{ textAlign: 'center', fontSize: '9px', marginBottom: '6px' }}>
+        {transaction.noKwitansi}
+      </div>
+
+      <div className="receipt-line"></div>
+
+      {/* Info */}
+      <div style={{ marginBottom: '6px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>Tanggal</span>
+          <span>{format(new Date(transaction.tanggalKwitansi), "dd/MM/yy")}</span>
         </div>
-
-        {/* Title */}
-        <div className="text-center mb-6">
-          <h2 className="text-lg font-bold">KWITANSI</h2>
-          <p className="text-sm">No: {transaction.noKwitansi}</p>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>Proses</span>
+          <span style={{ textAlign: 'right', maxWidth: '55%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{transaction.service?.namaProses || "-"}</span>
         </div>
-
-        {/* Info */}
-        <table className="w-full mb-6 text-sm">
-          <tbody>
-            <tr>
-              <td className="py-1" style={{ width: '150px' }}>Tanggal</td>
-              <td>: {format(new Date(transaction.tanggalKwitansi), "dd MMMM yyyy", { locale: localeId })}</td>
-            </tr>
-            <tr>
-              <td className="py-1">Proses</td>
-              <td>: {transaction.service?.namaProses || "-"}</td>
-            </tr>
-            <tr>
-              <td className="py-1">Nasabah</td>
-              <td>: {transaction.snapshotNamaNasabah}</td>
-            </tr>
-            <tr>
-              <td className="py-1">No Polisi</td>
-              <td>: {transaction.noPolisi}</td>
-            </tr>
-            <tr>
-              <td className="py-1">Merk/Tahun</td>
-              <td>: {transaction.merkTahun}</td>
-            </tr>
-            <tr>
-              <td className="py-1">Jenis Kendaraan</td>
-              <td>: {transaction.jenisKendaraan}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        {/* Rincian Biaya */}
-        <h3 className="font-bold mb-2">Rincian Biaya:</h3>
-        <table className="w-full mb-4 text-sm border border-black">
-          <thead>
-            <tr className="bg-gray-100">
-              <th className="border border-black p-2 text-left">Uraian</th>
-              <th className="border border-black p-2 text-right" style={{ width: '150px' }}>Jumlah (Rp)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {transaction.bbnkb > 0 && (
-              <tr><td className="border border-black p-2">BBNKB</td><td className="border border-black p-2 text-right">{transaction.bbnkb.toLocaleString()}</td></tr>
-            )}
-            {transaction.pkbPokok > 0 && (
-              <tr><td className="border border-black p-2">PKB Pokok</td><td className="border border-black p-2 text-right">{transaction.pkbPokok.toLocaleString()}</td></tr>
-            )}
-            {transaction.pkbDenda > 0 && (
-              <tr><td className="border border-black p-2">PKB Denda</td><td className="border border-black p-2 text-right">{transaction.pkbDenda.toLocaleString()}</td></tr>
-            )}
-            {transaction.swdklljPokok > 0 && (
-              <tr><td className="border border-black p-2">SWDKLLJ Pokok</td><td className="border border-black p-2 text-right">{transaction.swdklljPokok.toLocaleString()}</td></tr>
-            )}
-            {transaction.swdklljDenda > 0 && (
-              <tr><td className="border border-black p-2">SWDKLLJ Denda</td><td className="border border-black p-2 text-right">{transaction.swdklljDenda.toLocaleString()}</td></tr>
-            )}
-            {transaction.admSTNK > 0 && (
-              <tr><td className="border border-black p-2">ADM STNK</td><td className="border border-black p-2 text-right">{transaction.admSTNK.toLocaleString()}</td></tr>
-            )}
-            {transaction.admTNKB > 0 && (
-              <tr><td className="border border-black p-2">ADM TNKB</td><td className="border border-black p-2 text-right">{transaction.admTNKB.toLocaleString()}</td></tr>
-            )}
-            {transaction.pnbpNopolPilihan > 0 && (
-              <tr><td className="border border-black p-2">PNBP Nopol Pilihan</td><td className="border border-black p-2 text-right">{transaction.pnbpNopolPilihan.toLocaleString()}</td></tr>
-            )}
-            {transaction.pajakTerlambatNominal > 0 && (
-              <tr><td className="border border-black p-2">Pajak Terlambat</td><td className="border border-black p-2 text-right">{transaction.pajakTerlambatNominal.toLocaleString()}</td></tr>
-            )}
-            <tr className="bg-gray-100 font-bold">
-              <td className="border border-black p-2">Jumlah Pajak</td>
-              <td className="border border-black p-2 text-right">{jumlahPajak.toLocaleString()}</td>
-            </tr>
-            {transaction.biayaProses > 0 && (
-              <tr><td className="border border-black p-2">Biaya Proses</td><td className="border border-black p-2 text-right">{transaction.biayaProses.toLocaleString()}</td></tr>
-            )}
-            {transaction.biayaJasa > 0 && (
-              <tr><td className="border border-black p-2">Biaya Jasa</td><td className="border border-black p-2 text-right">{transaction.biayaJasa.toLocaleString()}</td></tr>
-            )}
-            {transaction.biayaLainnya > 0 && (
-              <tr><td className="border border-black p-2">Biaya Lainnya</td><td className="border border-black p-2 text-right">{transaction.biayaLainnya.toLocaleString()}</td></tr>
-            )}
-            <tr className="bg-gray-200 font-bold">
-              <td className="border border-black p-2">Total Estimasi</td>
-              <td className="border border-black p-2 text-right">{(transaction.totalEstimasi || 0).toLocaleString()}</td>
-            </tr>
-            {transaction.pembulatan !== 0 && (
-              <tr><td className="border border-black p-2">Pembulatan</td><td className="border border-black p-2 text-right">{transaction.pembulatan.toLocaleString()}</td></tr>
-            )}
-            <tr className="bg-gray-300 font-bold text-base">
-              <td className="border border-black p-2">TOTAL AKHIR</td>
-              <td className="border border-black p-2 text-right">{(transaction.totalAkhir || 0).toLocaleString()}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        {/* Keterangan */}
-        {transaction.keterangan && (
-          <div className="mb-6">
-            <p className="font-bold">Keterangan:</p>
-            <p className="text-sm">{transaction.keterangan}</p>
-          </div>
-        )}
-
-        {/* Note */}
-        <div className="text-xs p-3 border border-gray-400 mb-6">
-          <p><strong>Catatan:</strong> Perhitungan diatas merupakan biaya estimasi sementara. Apabila ada selisih dari notice tercetak baik kekurangan bayar ataupun kelebihan bayar akan dikembalikan/ditagihkan kepada pihak Customer.</p>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>Nasabah</span>
+          <span style={{ textAlign: 'right', maxWidth: '55%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{transaction.snapshotNamaNasabah}</span>
         </div>
-
-        {/* Signature */}
-        <div className="flex justify-between mt-8">
-          <div className="text-center">
-            <p>Nasabah</p>
-            <div className="h-16"></div>
-            <p className="border-t border-black pt-1">( ________________ )</p>
-          </div>
-          <div className="text-center">
-            <p>Biro Jasa</p>
-            <div className="h-16"></div>
-            <p className="border-t border-black pt-1">( ________________ )</p>
-          </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>No Polisi</span>
+          <span>{transaction.noPolisi}</span>
         </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>Kendaraan</span>
+          <span style={{ textAlign: 'right', maxWidth: '55%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{transaction.merkTahun}</span>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>Jenis</span>
+          <span>{transaction.jenisKendaraan}</span>
+        </div>
+      </div>
+
+      <div className="receipt-line"></div>
+
+      {/* Rincian Biaya */}
+      <div style={{ fontWeight: 'bold', marginBottom: '4px' }}>RINCIAN BIAYA:</div>
+      
+      {transaction.bbnkb > 0 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>BBNKB</span>
+          <span>{formatNumber(transaction.bbnkb)}</span>
+        </div>
+      )}
+      {transaction.pkbPokok > 0 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>PKB Pokok</span>
+          <span>{formatNumber(transaction.pkbPokok)}</span>
+        </div>
+      )}
+      {transaction.pkbDenda > 0 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>PKB Denda</span>
+          <span>{formatNumber(transaction.pkbDenda)}</span>
+        </div>
+      )}
+      {transaction.swdklljPokok > 0 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>SWDKLLJ Pokok</span>
+          <span>{formatNumber(transaction.swdklljPokok)}</span>
+        </div>
+      )}
+      {transaction.swdklljDenda > 0 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>SWDKLLJ Denda</span>
+          <span>{formatNumber(transaction.swdklljDenda)}</span>
+        </div>
+      )}
+      {transaction.admSTNK > 0 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>ADM STNK</span>
+          <span>{formatNumber(transaction.admSTNK)}</span>
+        </div>
+      )}
+      {transaction.admTNKB > 0 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>ADM TNKB</span>
+          <span>{formatNumber(transaction.admTNKB)}</span>
+        </div>
+      )}
+      {transaction.pnbpNopolPilihan > 0 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>PNBP Nopol</span>
+          <span>{formatNumber(transaction.pnbpNopolPilihan)}</span>
+        </div>
+      )}
+      {transaction.pajakTerlambatNominal > 0 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>Pajak Terlambat</span>
+          <span>{formatNumber(transaction.pajakTerlambatNominal)}</span>
+        </div>
+      )}
+
+      <div className="receipt-line"></div>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold' }}>
+        <span>Jml Pajak</span>
+        <span>{formatNumber(jumlahPajak)}</span>
+      </div>
+
+      <div className="receipt-line"></div>
+
+      {transaction.biayaProses > 0 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>Biaya Proses</span>
+          <span>{formatNumber(transaction.biayaProses)}</span>
+        </div>
+      )}
+      {transaction.biayaJasa > 0 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>Biaya Jasa</span>
+          <span>{formatNumber(transaction.biayaJasa)}</span>
+        </div>
+      )}
+      {transaction.biayaLainnya > 0 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>Biaya Lainnya</span>
+          <span>{formatNumber(transaction.biayaLainnya)}</span>
+        </div>
+      )}
+
+      <div className="receipt-line"></div>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+        <span>Total Estimasi</span>
+        <span>{formatNumber(transaction.totalEstimasi || 0)}</span>
+      </div>
+      {transaction.pembulatan !== 0 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>Pembulatan</span>
+          <span>{formatNumber(transaction.pembulatan)}</span>
+        </div>
+      )}
+
+      <div className="receipt-double-line"></div>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '11px' }}>
+        <span>TOTAL</span>
+        <span>Rp {formatNumber(transaction.totalAkhir || 0)}</span>
+      </div>
+
+      <div className="receipt-double-line"></div>
+
+      {/* Keterangan */}
+      {transaction.keterangan && (
+        <div style={{ marginTop: '6px', fontSize: '8px' }}>
+          <span style={{ fontWeight: 'bold' }}>Ket: </span>{transaction.keterangan}
+        </div>
+      )}
+
+      {/* Note */}
+      <div style={{ marginTop: '8px', fontSize: '7px', textAlign: 'center' }}>
+        *Biaya estimasi, selisih akan
+      </div>
+      <div style={{ fontSize: '7px', textAlign: 'center' }}>
+        dikembalikan/ditagihkan*
+      </div>
+
+      {/* Footer */}
+      <div style={{ marginTop: '12px', textAlign: 'center', fontSize: '8px' }}>
+        <div>Terima Kasih</div>
+        <div style={{ marginTop: '15px' }}>
+          ________________________
+        </div>
+        <div style={{ marginTop: '2px' }}>TTD</div>
+      </div>
+
+      <div style={{ marginTop: '10px', textAlign: 'center', fontSize: '7px' }}>
+        {format(new Date(), "dd/MM/yyyy HH:mm")}
       </div>
     </div>
   );
