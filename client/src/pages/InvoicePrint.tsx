@@ -33,11 +33,66 @@ export default function InvoicePrint() {
 
       <div className="max-w-2xl mx-auto">
         {/* Kop Surat */}
-        <div className="text-center border-b-2 border-black pb-4 mb-6">
-          <h1 className="text-2xl font-bold tracking-wide">PT BIRU KHATULISTIWA ABADI</h1>
-          <p className="text-sm mt-2">Jl. Lapangan No. 11 RT.03 RW.02 Kel. Kranji Kec. Bekasi Barat</p>
-          <p className="text-sm">Kota Bekasi, 17135</p>
-          <p className="text-sm">Tlp. 0821 89465900</p>
+        <div className="mb-6">
+          <div className="flex items-center justify-center gap-4">
+            {/* Logo BKA */}
+            <div style={{ 
+              width: '70px', 
+              height: '70px', 
+              borderRadius: '50%', 
+              border: '3px solid #1e3a5f',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: '#f8e8e8',
+              flexShrink: 0
+            }}>
+              <span style={{ 
+                fontFamily: 'Arial, sans-serif',
+                fontSize: '24px', 
+                fontWeight: 'bold', 
+                color: '#1e3a5f',
+                letterSpacing: '2px'
+              }}>BKA</span>
+            </div>
+            {/* Company Name */}
+            <div className="text-center flex-1">
+              <h1 style={{ 
+                fontFamily: 'Times New Roman, serif',
+                fontSize: '28px', 
+                fontWeight: 'bold', 
+                fontStyle: 'italic',
+                color: '#1e3a5f',
+                margin: 0
+              }}>PT BIRU KHATULISTIWA ABADI</h1>
+              <p style={{ 
+                fontFamily: 'Times New Roman, serif',
+                fontSize: '13px', 
+                fontStyle: 'italic',
+                color: '#1e3a5f',
+                margin: '4px 0 0 0'
+              }}>Jl. Lapangan No. 11 RT.03 RW.02 Kel. Kranji Kec. Bekasi Barat</p>
+              <p style={{ 
+                fontFamily: 'Times New Roman, serif',
+                fontSize: '13px', 
+                fontWeight: 'bold',
+                fontStyle: 'italic',
+                color: '#1e3a5f',
+                margin: '2px 0 0 0'
+              }}>Kota Bekasi, 17135</p>
+              <p style={{ 
+                fontFamily: 'Times New Roman, serif',
+                fontSize: '13px', 
+                fontStyle: 'italic',
+                color: '#1e3a5f',
+                margin: '2px 0 0 0',
+                textDecoration: 'underline'
+              }}>Tlp. 0821 89465900</p>
+            </div>
+          </div>
+          {/* Double Line */}
+          <div style={{ marginTop: '8px', borderTop: '2px solid #1e3a5f' }}></div>
+          <div style={{ marginTop: '2px', borderTop: '1px solid #1e3a5f' }}></div>
         </div>
 
         {/* Title */}
