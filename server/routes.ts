@@ -485,18 +485,18 @@ export async function registerRoutes(
     }
   });
 
-  // Dashboard & Reports (accessible by all authenticated users)
-  app.get(api.dashboard.summary.path, ensureAuthenticated, async (req, res) => {
+  // Dashboard & Reports (admin only)
+  app.get(api.dashboard.summary.path, ensureAuthenticated, requireRole("ADMIN"), async (req, res) => {
     const stats = await storage.getDashboardStats();
     res.json(stats);
   });
   
-  app.get(api.reports.partner.path, ensureAuthenticated, async (req, res) => {
+  app.get(api.reports.partner.path, ensureAuthenticated, requireRole("ADMIN"), async (req, res) => {
      const transactions = await storage.getTransactions();
      res.json(transactions); 
   });
   
-  app.get(api.reports.operational.path, ensureAuthenticated, async (req, res) => {
+  app.get(api.reports.operational.path, ensureAuthenticated, requireRole("ADMIN"), async (req, res) => {
       const transactions = await storage.getTransactions();
       res.json(transactions);
   });

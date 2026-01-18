@@ -29,7 +29,7 @@ function Router() {
     <Switch>
       <Route path="/login" component={Login} />
       <Route path="/">
-        {() => <ProtectedRoute><Dashboard /></ProtectedRoute>}
+        {() => <ProtectedRoute adminOnly><Dashboard /></ProtectedRoute>}
       </Route>
       <Route path="/transactions">
         {() => <ProtectedRoute><TransactionsList /></ProtectedRoute>}
@@ -68,7 +68,7 @@ function Router() {
         {() => <ProtectedRoute><MasterServices /></ProtectedRoute>}
       </Route>
       <Route path="/reports">
-        {() => <ProtectedRoute><Reports /></ProtectedRoute>}
+        {() => <ProtectedRoute adminOnly><Reports /></ProtectedRoute>}
       </Route>
       <Route path="/users">
         {() => <ProtectedRoute adminOnly><UserManagement /></ProtectedRoute>}

@@ -23,7 +23,7 @@ export function ProtectedRoute({ children, adminOnly = false }: ProtectedRoutePr
   }
 
   if (adminOnly && !isAdmin) {
-    return <Redirect to="/" />;
+    return <Redirect to="/transactions" />;
   }
 
   return <>{children}</>;

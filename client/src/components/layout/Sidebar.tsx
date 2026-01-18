@@ -16,14 +16,14 @@ import {
 } from "lucide-react";
 
 const navigation = [
-  { name: "Dashboard", href: "/", icon: LayoutDashboard },
+  { name: "Dashboard", href: "/", icon: LayoutDashboard, adminOnly: true },
   { name: "Transaksi", href: "/transactions", icon: ClipboardList },
   { name: "Buat Baru", href: "/transactions/new", icon: FileText, indent: true },
   { name: "Bulk Bayar", href: "/transactions/bulk-payment", icon: CreditCard, indent: true },
   { name: "Invoices", href: "/invoices", icon: FileText },
   { name: "Nasabah", href: "/master/clients", icon: Users },
   { name: "Jasa", href: "/master/services", icon: Settings },
-  { name: "Laporan", href: "/reports", icon: FileBarChart },
+  { name: "Laporan", href: "/reports", icon: FileBarChart, adminOnly: true },
 ];
 
 export function Sidebar() {
@@ -54,7 +54,9 @@ export function Sidebar() {
         </div>
 
         <nav className="space-y-1">
-          {navigation.map((item) => (
+          {navigation
+            .filter((item) => !item.adminOnly || isAdmin)
+            .map((item) => (
             <Link
               key={item.name}
               href={item.href}
