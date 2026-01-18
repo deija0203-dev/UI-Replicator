@@ -7,8 +7,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState } from "react";
 import { format } from "date-fns";
-import { Printer, Download } from "lucide-react";
+import { Download, FileSpreadsheet } from "lucide-react";
 import { formatJenisKwitansi } from "@/lib/utils-transaction";
+import * as XLSX from "xlsx";
+import { useToast } from "@/hooks/use-toast";
 
 const BIRO_NAME = "BIRO JASA KHATULISTIWA";
 
@@ -37,10 +39,12 @@ const years = Array.from({ length: 5 }, (_, i) => ({
 export default function Reports() {
   const { data: transactions, isLoading } = useTransactions();
   const { data: services } = useServices();
+  const { toast } = useToast();
   
   const [selectedYear, setSelectedYear] = useState<string>(String(currentYear));
   const [selectedMonth, setSelectedMonth] = useState<string>("all");
   const [selectedProses, setSelectedProses] = useState<string>("all");
+  const [activeTab, setActiveTab] = useState<string>("operasional");
 
   const filterTransactions = (txList: any[], includeMonthFilter: boolean = true) => {
     return txList.filter((tx) => {
@@ -59,8 +63,162 @@ export default function Reports() {
   const filteredTransactions = transactions ? filterTransactions(transactions, true) : [];
   const yearlyTransactions = transactions ? filterTransactions(transactions, false) : [];
 
-  const handlePrint = () => {
-    window.print();
+  const getFilterLabel = () => {
+    const monthLabel = selectedMonth !== "all" ? months.find(m => m.value === selectedMonth)?.label : "Semua Bulan";
+    const prosesLabel = selectedProses !== "all" ? selectedProses : "Semua Proses";
+    return `${selectedYear}_${monthLabel}_${prosesLabel}`.replace(/\s+/g, "-");
+  };
+
+  const exportToExcel = (type: "operasional" | "partner" | "rekap") => {
+    try {
+      const wb = XLSX.utils.book_new();
+      
+      if (type === "operasional") {
+        const data = filteredTransactions.map((tx: any) => {
+          const txDate = new Date(tx.tanggalKwitansi);
+          const minusPlus = (tx.dpAmount || 0) - (tx.totalAkhir || 0);
+          return {
+            "Tahun": txDate.getFullYear(),
+            "Bulan": txDate.getMonth() + 1,
+            "No Bon": tx.noKwitansi,
+            "Tanggal": format(txDate, "dd/MM/yyyy"),
+            "Jenis": tx.jenisKendaraan || "-",
+            "No Polisi": tx.noPolisi,
+            "Nama STNK": tx.client?.namaSTNK || "-",
+            "Nama Nasabah": tx.snapshotNamaNasabah,
+            "No Rek": tx.client?.noRekening || "-",
+            "Metode": tx.metode,
+            "Tgl Selesai": tx.tanggalDibayar ? format(new Date(tx.tanggalDibayar), "dd/MM/yyyy") : "-",
+            "DP": tx.dpAmount || 0,
+            "Biaya": tx.totalAkhir || 0,
+            "Minus/Plus": minusPlus,
+            "SPG/CRO/WP": tx.spgCroWp || "-",
+            "Proses": tx.service?.namaProses || "-",
+            "Keterangan": tx.keterangan || "-",
+          };
+        });
+        const ws = XLSX.utils.json_to_sheet(data);
+        XLSX.utils.book_append_sheet(wb, ws, "Laporan Operasional");
+        XLSX.writeFile(wb, `Laporan_Operasional_${getFilterLabel()}.xlsx`);
+      } else if (type === "partner") {
+        const data = filteredTransactions.map((tx: any) => {
+          const txDate = new Date(tx.tanggalKwitansi);
+          return {
+            "Nama Biro": BIRO_NAME,
+            "No Kwitansi": tx.noKwitansi,
+            "No Kontrak": tx.noKontrak,
+            "Nama Nasabah": tx.snapshotNamaNasabah,
+            "Nama STNK": tx.client?.namaSTNK || "-",
+            "No Polisi": tx.noPolisi,
+            "No BPKB": tx.noBPKB,
+            "No Mesin": tx.noMesin,
+            "Jenis Proses": tx.service?.namaProses || "-",
+            "Biaya": tx.totalAkhir || 0,
+            "Metode": tx.metode,
+            "Tgl Proses": format(txDate, "dd/MM/yyyy"),
+            "Tgl Selesai": tx.tanggalDibayar ? format(new Date(tx.tanggalDibayar), "dd/MM/yyyy") : "-",
+            "Keterangan": tx.keterangan || "-",
+            "No Rek": tx.client?.noRekening || "-",
+          };
+        });
+        const ws = XLSX.utils.json_to_sheet(data);
+        XLSX.utils.book_append_sheet(wb, ws, "Laporan Partner");
+        XLSX.writeFile(wb, `Laporan_Partner_${getFilterLabel()}.xlsx`);
+      } else if (type === "rekap") {
+        // Rekap By Amount
+        const { recap: rekapAmount, vehicleTypes } = getRekapByAmount();
+        const amountData: any[] = [];
+        const sortedMonthsAmount = Object.keys(rekapAmount).map(Number).sort((a, b) => a - b);
+        const grandTotalAmount: Record<string, number> = {};
+        
+        sortedMonthsAmount.forEach((month) => {
+          const row: any = { "Kode Bulan": month };
+          let rowTotal = 0;
+          vehicleTypes.forEach((vt) => {
+            const amount = rekapAmount[month]?.[vt] || 0;
+            row[vt] = amount;
+            rowTotal += amount;
+            grandTotalAmount[vt] = (grandTotalAmount[vt] || 0) + amount;
+          });
+          row["Grand Total"] = rowTotal;
+          amountData.push(row);
+        });
+        
+        const grandRowAmount: any = { "Kode Bulan": "Grand Total" };
+        vehicleTypes.forEach((vt) => {
+          grandRowAmount[vt] = grandTotalAmount[vt] || 0;
+        });
+        grandRowAmount["Grand Total"] = Object.values(grandTotalAmount).reduce((a, b) => a + b, 0);
+        amountData.push(grandRowAmount);
+        
+        const wsAmount = XLSX.utils.json_to_sheet(amountData);
+        XLSX.utils.book_append_sheet(wb, wsAmount, "Rekap By Amount");
+
+        // Rekap By Unit
+        const { recap: rekapUnit, vehicleTypes: vtUnit } = getRekapByUnit();
+        const unitData: any[] = [];
+        const sortedMonthsUnit = Object.keys(rekapUnit).map(Number).sort((a, b) => a - b);
+        const grandTotalUnit: Record<string, number> = {};
+        
+        sortedMonthsUnit.forEach((month) => {
+          const row: any = { "Kode Bulan": month };
+          let rowTotal = 0;
+          vtUnit.forEach((vt) => {
+            const count = rekapUnit[month]?.[vt] || 0;
+            row[vt] = count;
+            rowTotal += count;
+            grandTotalUnit[vt] = (grandTotalUnit[vt] || 0) + count;
+          });
+          row["Grand Total"] = rowTotal;
+          unitData.push(row);
+        });
+        
+        const grandRowUnit: any = { "Kode Bulan": "Grand Total" };
+        vtUnit.forEach((vt) => {
+          grandRowUnit[vt] = grandTotalUnit[vt] || 0;
+        });
+        grandRowUnit["Grand Total"] = Object.values(grandTotalUnit).reduce((a, b) => a + b, 0);
+        unitData.push(grandRowUnit);
+        
+        const wsUnit = XLSX.utils.json_to_sheet(unitData);
+        XLSX.utils.book_append_sheet(wb, wsUnit, "Rekap By Unit");
+
+        // Rekap By Proses
+        const { recap: rekapProses, processes } = getRekapByProses();
+        const prosesData: any[] = [];
+        const sortedMonthsProses = Object.keys(rekapProses).map(Number).sort((a, b) => a - b);
+        const grandTotalProses: Record<string, number> = {};
+        
+        sortedMonthsProses.forEach((month) => {
+          const row: any = { "Kode Bulan": month };
+          let rowTotal = 0;
+          processes.forEach((proc) => {
+            const amount = rekapProses[month]?.[proc] || 0;
+            row[proc] = amount;
+            rowTotal += amount;
+            grandTotalProses[proc] = (grandTotalProses[proc] || 0) + amount;
+          });
+          row["Grand Total"] = rowTotal;
+          prosesData.push(row);
+        });
+        
+        const grandRowProses: any = { "Kode Bulan": "Grand Total" };
+        processes.forEach((proc) => {
+          grandRowProses[proc] = grandTotalProses[proc] || 0;
+        });
+        grandRowProses["Grand Total"] = Object.values(grandTotalProses).reduce((a, b) => a + b, 0);
+        prosesData.push(grandRowProses);
+        
+        const wsProses = XLSX.utils.json_to_sheet(prosesData);
+        XLSX.utils.book_append_sheet(wb, wsProses, "Rekap By Proses");
+
+        XLSX.writeFile(wb, `Laporan_Rekap_${selectedYear}.xlsx`);
+      }
+      
+      toast({ title: "Berhasil", description: "File Excel berhasil di-download" });
+    } catch (error) {
+      toast({ title: "Error", description: "Gagal mengexport ke Excel", variant: "destructive" });
+    }
   };
 
   const formatCurrency = (amount: number) => {
@@ -151,11 +309,11 @@ export default function Reports() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>
           <h1 className="text-3xl font-bold tracking-tight" data-testid="text-page-title">Laporan</h1>
-          <p className="text-muted-foreground mt-1">Generate laporan otomatis dari data transaksi.</p>
+          <p className="text-muted-foreground mt-1">Export laporan ke Excel sesuai filter yang dipilih.</p>
         </div>
-        <Button onClick={handlePrint} data-testid="button-print-report">
-          <Printer className="mr-2 h-4 w-4" />
-          Cetak Laporan
+        <Button onClick={() => exportToExcel(activeTab as any)} data-testid="button-export-excel">
+          <FileSpreadsheet className="mr-2 h-4 w-4" />
+          Export ke Excel
         </Button>
       </div>
 
@@ -208,8 +366,8 @@ export default function Reports() {
         </div>
       </div>
 
-      <Tabs defaultValue="operasional" className="w-full">
-        <TabsList className="mb-4 print:hidden">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="mb-4">
           <TabsTrigger value="operasional" data-testid="tab-operasional">Laporan Operasional</TabsTrigger>
           <TabsTrigger value="partner" data-testid="tab-partner">Laporan Partner</TabsTrigger>
           <TabsTrigger value="rekap" data-testid="tab-rekap">Laporan Rekap</TabsTrigger>
