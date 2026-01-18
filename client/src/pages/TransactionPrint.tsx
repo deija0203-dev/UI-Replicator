@@ -95,7 +95,7 @@ export default function TransactionPrint() {
                 color: '#1e3a5f',
                 margin: '2px 0 0 0',
                 textDecoration: 'underline'
-              }}>Tlp. 0821 89465900</p>
+              }}>Tlp. 081297241340</p>
             </div>
           </div>
           {/* Double Line */}
