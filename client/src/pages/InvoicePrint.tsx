@@ -37,22 +37,24 @@ export default function InvoicePrint() {
           <div className="flex items-center justify-center gap-4">
             {/* Logo BKA */}
             <div style={{ 
-              width: '70px', 
-              height: '70px', 
+              width: '75px', 
+              height: '75px', 
               borderRadius: '50%', 
-              border: '3px solid #1e3a5f',
+              border: '2px solid #1e3a5f',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: '#f8e8e8',
-              flexShrink: 0
+              background: 'linear-gradient(135deg, #f5d5d5 0%, #f8e0e0 50%, #faf0f0 100%)',
+              flexShrink: 0,
+              position: 'relative'
             }}>
               <span style={{ 
-                fontFamily: 'Arial, sans-serif',
-                fontSize: '24px', 
-                fontWeight: 'bold', 
+                fontFamily: 'Arial Black, Arial, sans-serif',
+                fontSize: '22px', 
+                fontWeight: '900', 
                 color: '#1e3a5f',
-                letterSpacing: '2px'
+                letterSpacing: '-1px',
+                textShadow: '1px 1px 0px rgba(30,58,95,0.3)'
               }}>BKA</span>
             </div>
             {/* Company Name */}
