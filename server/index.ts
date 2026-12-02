@@ -7,6 +7,9 @@ import { createServer } from "http";
 import { pool } from "./db";
 
 const app = express();
+if (process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
 const httpServer = createServer(app);
 
 // Session configuration
@@ -26,7 +29,7 @@ app.use(
       httpOnly: true,
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     },
-  })
+  }),
 );
 
 declare module "http" {
