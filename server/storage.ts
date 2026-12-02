@@ -1,7 +1,7 @@
 
 import { db } from "./db";
 import {
-  clients, services, transactions, invoices, users,
+  clients, services, transactions, receiptSequences, invoices, users,
   type InsertClient, type InsertService, type InsertTransaction, type InsertInvoice, type InsertUser,
   type Client, type Service, type Transaction, type Invoice, type User, type SafeUser,
   type TransactionWithRelations
@@ -98,21 +98,6 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  // Helper: Generate transaction number based on jenis kwitansi
-  private async generateNoKwitansi(jenisKwitansi: string): Promise<string> {
-    // jenisKwitansi comes as "ADR", "TWP", or "KPR"
-    const prefix = jenisKwitansi || "ADR";
-    const year = new Date().getFullYear();
-    
-    // Count transactions with this prefix in the current year
-    const allTx = await db.select().from(transactions).where(
-      sql`EXTRACT(YEAR FROM ${transactions.createdAt}) = ${year}`
-    );
-    const countForPrefix = allTx.filter(t => t.noKwitansi?.startsWith(prefix)).length + 1;
-    
-    return `${prefix}-${year}-${countForPrefix.toString().padStart(4, '0')}`;
-  }
-
   // Clients
   async getClients(): Promise<Client[]> {
     return await db.select().from(clients).orderBy(desc(clients.createdAt));
@@ -183,14 +168,77 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
-    const noKwitansi = await this.generateNoKwitansi(transaction.jenisKwitansi || "ADR");
+    const prefix = transaction.jenisKwitansi || "ADR";
+    const year = new Date().getFullYear();
+    const lockKey = `receipt-sequence-${prefix}-${year}`;
     const normalized = this.normalizeTransaction(transaction);
-    
-    const [newTx] = await db.insert(transactions).values({
-      ...normalized,
-      noKwitansi,
-    }).returning();
-    return newTx;
+
+    return await db.transaction(async (tx) => {
+      // Serialize number generation for the same prefix and year across app instances.
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtext(${lockKey})::bigint)`,
+      );
+
+      const [sequence] = await tx
+        .select({ lastNumber: receiptSequences.lastNumber })
+        .from(receiptSequences)
+        .where(
+          and(
+            eq(receiptSequences.prefix, prefix),
+            eq(receiptSequences.year, year),
+          ),
+        );
+
+      let nextNumber: number;
+
+      if (sequence) {
+        nextNumber = sequence.lastNumber + 1;
+        await tx
+          .update(receiptSequences)
+          .set({ lastNumber: nextNumber })
+          .where(
+            and(
+              eq(receiptSequences.prefix, prefix),
+              eq(receiptSequences.year, year),
+            ),
+          );
+      } else {
+        // Seed the permanent counter from existing receipt numbers on first use.
+        const existingTransactions = await tx
+          .select({ noKwitansi: transactions.noKwitansi })
+          .from(transactions)
+          .where(
+            sql`${transactions.noKwitansi} LIKE ${`${prefix}-${year}-%`}`,
+          );
+
+        const lastNumber = existingTransactions.reduce((max, item) => {
+          const match = item.noKwitansi?.match(/-(\d+)$/);
+          const number = match ? Number(match[1]) : 0;
+          return Number.isSafeInteger(number) && number > max ? number : max;
+        }, 0);
+
+        nextNumber = lastNumber + 1;
+        await tx.insert(receiptSequences).values({
+          prefix,
+          year,
+          lastNumber: nextNumber,
+        });
+      }
+
+      const noKwitansi = `${prefix}-${year}-${nextNumber
+        .toString()
+        .padStart(4, "0")}`;
+
+      const [newTx] = await tx
+        .insert(transactions)
+        .values({
+          ...normalized,
+          noKwitansi,
+        })
+        .returning();
+
+      return newTx;
+    });
   }
 
   async updateTransaction(id: number, transaction: Partial<InsertTransaction>): Promise<Transaction> {

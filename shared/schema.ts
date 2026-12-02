@@ -1,5 +1,5 @@
 
-import { pgTable, text, serial, integer, boolean, timestamp, date, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, date, pgEnum, primaryKey } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -104,6 +104,19 @@ export const transactions = pgTable("transactions", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
+
+// Persistent counters: a receipt number remains reserved even if its transaction is deleted.
+export const receiptSequences = pgTable(
+  "receipt_sequences",
+  {
+    prefix: text("prefix").notNull(),
+    year: integer("year").notNull(),
+    lastNumber: integer("last_number").notNull().default(0),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.prefix, table.year] }),
+  }),
+);
 
 export const invoices = pgTable("invoices", {
   id: serial("id").primaryKey(),
