@@ -174,12 +174,31 @@ export class DatabaseStorage implements IStorage {
     const normalized = this.normalizeTransaction(transaction);
 
     return await db.transaction(async (tx) => {
-      // Mengunci proses pembuatan nomor agar tidak terjadi duplikasi.
+      // Mengunci proses agar dua transaksi bersamaan tidak mendapat nomor sama.
       await tx.execute(
         sql`SELECT pg_advisory_xact_lock(hashtext(${lockKey})::bigint)`,
       );
 
-      // Ambil semua nomor kwitansi yang masih digunakan.
+      // Ambil konfigurasi batas awal dan counter.
+      const [sequence] = await tx
+        .select({
+          startNumber: receiptSequences.startNumber,
+          lastNumber: receiptSequences.lastNumber,
+        })
+        .from(receiptSequences)
+        .where(
+          and(
+            eq(receiptSequences.prefix, prefix),
+            eq(receiptSequences.year, year),
+          ),
+        );
+
+      const startNumber = sequence?.startNumber ?? 0;
+
+      // Nomor yang boleh digunakan dimulai setelah batas awal.
+      const firstNumber = startNumber + 1;
+
+      // Ambil nomor kwitansi yang masih aktif.
       const existingTransactions = await tx
         .select({ noKwitansi: transactions.noKwitansi })
         .from(transactions)
@@ -187,7 +206,6 @@ export class DatabaseStorage implements IStorage {
           sql`${transactions.noKwitansi} LIKE ${`${prefix}-${year}-%`}`,
         );
 
-      // Simpan nomor yang sedang digunakan.
       const usedNumbers = new Set<number>();
 
       for (const item of existingTransactions) {
@@ -196,13 +214,16 @@ export class DatabaseStorage implements IStorage {
 
         const number = Number(match[1]);
 
-        if (Number.isSafeInteger(number) && number > 0) {
+        if (
+          Number.isSafeInteger(number) &&
+          number >= firstNumber
+        ) {
           usedNumbers.add(number);
         }
       }
 
-      // Cari nomor terkecil yang belum digunakan.
-      let nextNumber = 1;
+      // Cari nomor kosong terkecil sejak batas awal.
+      let nextNumber = firstNumber;
 
       while (usedNumbers.has(nextNumber)) {
         nextNumber++;
@@ -212,19 +233,9 @@ export class DatabaseStorage implements IStorage {
         throw new Error("Nomor kwitansi sudah mencapai batas maksimum");
       }
 
-      // Ambil counter untuk menjaga angka tertinggi yang pernah tercatat.
-      const [sequence] = await tx
-        .select({ lastNumber: receiptSequences.lastNumber })
-        .from(receiptSequences)
-        .where(
-          and(
-            eq(receiptSequences.prefix, prefix),
-            eq(receiptSequences.year, year),
-          ),
-        );
-
+      // Perbarui counter tanpa menurunkan angka tertinggi yang tercatat.
       const highestUsedNumber = Math.max(
-        0,
+        startNumber,
         ...Array.from(usedNumbers),
       );
 
@@ -248,16 +259,16 @@ export class DatabaseStorage implements IStorage {
         await tx.insert(receiptSequences).values({
           prefix,
           year,
+          startNumber,
           lastNumber,
         });
       }
 
-      // Bentuk nomor kwitansi.
       const noKwitansi = `${prefix}-${year}-${nextNumber
         .toString()
         .padStart(4, "0")}`;
 
-      // Simpan transaksi.
+      // Simpan transaksi dengan nomor yang sudah dialokasikan.
       const [newTx] = await tx
         .insert(transactions)
         .values({
@@ -269,6 +280,7 @@ export class DatabaseStorage implements IStorage {
       return newTx;
     });
   }
+
 
 
   async updateTransaction(id: number, transaction: Partial<InsertTransaction>): Promise<Transaction> {

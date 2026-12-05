@@ -111,6 +111,7 @@ export const receiptSequences = pgTable(
   {
     prefix: text("prefix").notNull(),
     year: integer("year").notNull(),
+    startNumber: integer("start_number").notNull().default(0),
     lastNumber: integer("last_number").notNull().default(0),
   },
   (table) => ({
